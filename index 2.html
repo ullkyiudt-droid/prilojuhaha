@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F4F1EA">
+<title>Мой бюджет</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Мой бюджет">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+/* ─────────────────────────  НАСТРОЙКА  ─────────────────────────
+   Вставьте адрес своей базы Firebase Realtime Database, например:
+   firebaseUrl: 'https://moy-budget-1a2b3-default-rtdb.europe-west1.firebasedatabase.app'
+   Если оставить пустым — данные хранятся только на этом устройстве.  */
+window.BUDGET_CONFIG = {
+  firebaseUrl: 'https://prolojuhaha-default-rtdb.europe-west1.firebasedatabase.app'
+};
+</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/golos-text@5.3.1/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/golos-text@5.3.1/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/golos-text@5.3.1/600.css">
+<style>
+:root{--bg:#F4F1EA;--surface:#FFFDF9;--ink:#1C1A17;--ink2:#4B4741;--muted:#8D877D;--faint:#BDB6AA;--line:#E7E1D6;--soft:#EEE9DF;--press:#E6E0D4;
+  --good:#2F6A4E;--good-soft:#E2EDE5;--bad:#BE5430;--bad-soft:#F8E6DD;--warn:#A57A22;--warn-soft:#F5EBD5;--nav:rgba(244,241,234,.88);
+  --r:18px;--sb:env(safe-area-inset-bottom,0px)}
+html.dark{--bg:#121110;--surface:#1B1A18;--ink:#F0ECE4;--ink2:#C9C3B8;--muted:#8E887E;--faint:#5C5750;--line:#2A2825;--soft:#252320;--press:#302E2A;
+  --good:#79BC97;--good-soft:#1C2A22;--bad:#E8896A;--bad-soft:#36231C;--warn:#D9AE58;--warn-soft:#2E2718;--nav:rgba(18,17,16,.88)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+html,body{background:var(--bg);color:var(--ink)}
+body{font:15px/1.4 'Golos Text',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+button:disabled{cursor:default}
+input,textarea{font:inherit;color:inherit}
+svg.i{width:20px;height:20px;flex:none;display:block}
+.big,.big2,.mid,.amount,.tv,.cv,.cof,.v,.meta,.leg b,.dh em,.sumline,.of{font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)!important}.good{color:var(--good)!important}
+
+.wrap{max-width:560px;margin:0 auto;padding:14px 16px calc(112px + var(--sb))}
+.loading{display:grid;place-items:center;min-height:70vh;color:var(--muted)}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 2px 18px}
+.top h1{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.top .sub{color:var(--muted);font-size:13.5px;margin-top:5px}
+.pnav{display:flex;gap:6px;flex:none}
+.pnav button{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--ink2)}
+.pnav button svg{width:18px;height:18px}
+.pnav button:disabled{opacity:.35}
+.pnav button:active:not(:disabled){background:var(--press)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 9px;border-radius:9px;background:var(--bad-soft);color:var(--bad);margin-top:10px}
+.pill svg{width:15px;height:15px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:12px}
+.lbl{font-size:13px;color:var(--muted)}
+.hero .amt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:4px}
+.big{font-size:40px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.of{color:var(--muted);font-size:15px}
+.trackwrap{position:relative;margin:16px 0 12px}
+.track{height:10px;border-radius:5px;background:var(--soft);display:flex;overflow:hidden}
+.track span{display:block;height:100%}
+.trackwrap .now{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--ink);opacity:.5}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:600}
+.legend{display:flex;gap:14px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.status{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink2)}
+.status svg{width:17px;height:17px;color:var(--muted)}
+.status.ok svg{color:var(--good)}
+
+.alerts{margin-bottom:12px}
+.al{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:15px;background:var(--bad-soft);margin-bottom:6px;width:100%}
+.al.warn{background:var(--warn-soft)}
+.al .am{flex:1;min-width:0}
+.al .t{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al .s{display:block;font-size:13px;color:var(--bad);margin-top:1px}
+.al.warn .s{color:var(--warn)}
+.chev{color:var(--faint);width:18px!important;height:18px!important}
+
+.sv .row1{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.mid{font-size:26px;font-weight:600;letter-spacing:-.02em;margin-top:3px}
+.pct{text-align:right;font-weight:600;font-size:18px;flex:none}
+.pct small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.meter{position:relative;height:6px;border-radius:3px;background:var(--soft);margin:14px 0 12px}
+.meter span{display:block;height:100%;border-radius:3px}
+.meter i{position:absolute;top:-4px;width:2px;height:14px;margin-left:-1px;background:var(--ink);opacity:.35;border-radius:1px}
+.note{font-size:13px;color:var(--muted);line-height:1.5}
+
+.gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:24px 4px 10px}
+.gh b{font-size:17px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.gh span{font-size:13px;color:var(--muted);white-space:nowrap}
+.gh.sm{margin:22px 0 4px}.gh.sm b{font-size:15px}
+.od{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
+
+.list{padding:2px 16px}
+.list.flat{padding:0;background:none;border:0}
+.cat,.tx,.kv{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border-top:1px solid var(--line)}
+.list>:first-child{border-top:0}
+.ci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
+.ci svg{width:20px;height:20px}
+.ci.sm{width:32px;height:32px;border-radius:10px}.ci.sm svg{width:17px;height:17px}
+.ci.xs{width:28px;height:28px;border-radius:9px}.ci.xs svg{width:16px;height:16px}
+.ci.lg{width:48px;height:48px;border-radius:15px}.ci.lg svg{width:24px;height:24px}
+.cm{flex:1;min-width:0;display:block}
+.cl,.cl2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.cn{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cv{font-weight:600;flex:none}
+.cb{display:block;height:5px;border-radius:3px;background:var(--soft);margin:7px 0 6px;overflow:hidden}
+.cb span{display:block;height:100%;border-radius:3px}
+.cs{font-size:12.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cof{font-size:12.5px;color:var(--muted);flex:none}
+.cat .cm .cl2:first-child{margin-top:0}
+.cat.nobar .cl2{margin-top:3px}
+
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:14px;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip svg{width:15px;height:15px}
+.sumline{font-size:13px;color:var(--muted);margin:12px 4px 0}
+.dh{display:flex;align-items:baseline;gap:8px;margin:20px 4px 8px}
+.dh b{font-weight:600;font-size:15px}
+.dh span{color:var(--muted);font-size:13px}
+.dh em{margin-left:auto;font-style:normal;color:var(--muted);font-size:13px}
+.tm{flex:1;min-width:0}
+.tn{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ts{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tv{font-weight:600;flex:none}
+.dbadge{width:38px;height:38px;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;font-size:10.5px;color:var(--muted);line-height:1.1}
+.dbadge b{font-size:15px;color:var(--ink);font-weight:600}
+.empty{text-align:center;padding:52px 24px;color:var(--muted);line-height:1.5}
+.empty .ei{width:56px;height:56px;border-radius:18px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;margin:0 auto 14px;color:var(--ink2)}
+
+.kv .k{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.kv .v{font-weight:500;flex:none;color:var(--ink)}
+.kv.tot{font-weight:600}.kv.tot .v{font-weight:600}
+.kv .kt{display:block;min-width:0}
+.kv .kn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv .kh{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.kv.muted{color:var(--muted);font-size:14px}
+.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:12px 0 16px;background:var(--soft)}
+.stack span{display:block;height:100%}
+.leg{display:grid;grid-template-columns:1fr auto;row-gap:9px;font-size:14.5px}
+.leg span{display:flex;align-items:center;gap:9px;color:var(--ink2)}
+.leg b{font-weight:600;text-align:right}
+.leg i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.addcat{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:var(--r);border:1px dashed var(--faint);color:var(--ink2);font-weight:500;margin-top:4px}
+.addcat svg{width:18px;height:18px}
+.pn{margin:10px 4px 0}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--nav);-webkit-backdrop-filter:saturate(1.5) blur(16px);backdrop-filter:saturate(1.5) blur(16px);border-top:1px solid var(--line);padding:6px 0 calc(6px + var(--sb))}
+nav.tabs .in{display:flex;max-width:560px;margin:0 auto}
+nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 3px;font-size:11px;font-weight:500;color:var(--muted)}
+nav.tabs button.on{color:var(--ink)}
+nav.tabs svg{width:24px;height:24px}
+.fab{position:fixed;z-index:21;right:max(16px,calc(50vw - 264px));bottom:calc(78px + var(--sb));width:58px;height:58px;border-radius:20px;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.12);transition:transform .15s}
+.fab:active{transform:scale(.94)}
+.fab svg{width:26px;height:26px}
+.fab.hide,.onb-mode .fab,.onb-mode nav.tabs{display:none}
+
+.ov{position:fixed;inset:0;background:rgba(12,11,10,.42);opacity:0;transition:opacity .25s;z-index:40}
+.ov.on{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;justify-content:center;align-items:flex-end;transform:translateY(102%);transition:transform .3s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.sheet.on{transform:none}
+.sheet .pane{pointer-events:auto;background:var(--surface);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:8px 18px calc(20px + var(--sb));max-height:90vh;overflow-y:auto;overscroll-behavior:contain;transition:transform .25s}
+.sheet.full{top:0}
+.sheet.full .pane{max-height:none;height:100%;border-radius:0;padding:0;background:var(--bg);overflow:hidden}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 16px}
+.sh-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sh-head h3,.sh-t{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.sh-t{margin-bottom:16px}
+.sh-head .muted{font-size:13px;color:var(--muted);margin-top:1px}
+.cd{display:flex;align-items:baseline;gap:10px;margin-top:16px}
+.big2{font-size:32px;font-weight:600;letter-spacing:-.02em}
+.sheet .track{margin:12px 0 10px}
+.f{margin-bottom:14px}
+.f>label{display:block;font-size:12.5px;color:var(--muted);margin:0 2px 6px}
+.f input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 13px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+.f input:focus{border-color:var(--ink2)}
+.f input.bignum{font-size:26px;font-weight:600;padding:14px;letter-spacing:-.01em}
+.fh{font-size:12.5px;color:var(--muted);margin:7px 2px 0;line-height:1.45}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}
+.seg button{flex:1;padding:9px 4px;border-radius:9px;font-size:14px;color:var(--ink2);font-weight:500;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.icgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.icgrid button{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;color:var(--ink2)}
+.icgrid button svg{width:20px;height:20px}
+.icgrid button.on{background:var(--ink);color:var(--bg)}
+.sw{display:flex;flex-wrap:wrap;gap:10px;padding:2px}
+.sw button{width:30px;height:30px;border-radius:10px;position:relative}
+.sw button.on::after{content:'';position:absolute;inset:-4px;border:2px solid var(--ink);border-radius:13px}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:15px;background:var(--ink);color:var(--bg);font-weight:600;font-size:16px;transition:opacity .15s}
+.btn svg{width:19px;height:19px}
+.btn:disabled{opacity:.3}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.dz{background:var(--bad-soft);color:var(--bad);flex:0 0 auto;padding:15px 18px}
+.tdanger{display:block;margin:18px auto 0;color:var(--bad);font-size:14.5px;padding:6px 10px}
+.code{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:24px;letter-spacing:.04em;padding:18px;border-radius:16px;background:var(--bg);border:1px dashed var(--faint);text-align:center;margin:4px 0 12px;-webkit-user-select:all;user-select:all;word-break:break-all}
+
+/* добавление траты */
+.flow{display:flex;flex-direction:column;height:100%}
+.fhead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 6px 6px;flex:none}
+.fhead b{font-weight:600;font-size:16px}
+.tbtn{justify-self:start;display:inline-flex;align-items:center;gap:2px;padding:8px 10px;color:var(--ink2);font-size:15px}
+.tbtn svg{width:19px;height:19px}
+.tbtn.r{justify-self:end}
+.tbtn.del{color:var(--bad)}
+.fbody{flex:1;overflow-y:auto;padding:0 14px 20px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.fgh{font-size:13px;color:var(--muted);margin:16px 6px 8px;font-weight:500}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.ctile{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 2px 8px;border-radius:15px;font-size:11.5px;letter-spacing:-.01em;line-height:1.2;text-align:center;color:var(--ink2)}
+.ctile:active,.ctile.on{background:var(--surface)}
+.ctile .ci{width:50px;height:50px;border-radius:17px}
+.ctile .ci svg{width:24px;height:24px}
+.ctile .l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em;max-width:100%;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
+.amtbody{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding-top:4px}
+.catchip{display:inline-flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:13px;background:var(--surface);border:1px solid var(--line);font-weight:500;max-width:100%}
+.catchip>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.catchip svg.i:last-child{width:16px;height:16px;color:var(--muted)}
+.amount{font-size:56px;font-weight:600;letter-spacing:-.03em;line-height:1.05;display:flex;align-items:baseline;gap:8px;margin-top:6px}
+.amount .cur{font-size:.55em;color:var(--muted);font-weight:500}
+.amount.zero .val{color:var(--faint)}
+.amount.l1{font-size:46px}.amount.l2{font-size:38px}
+.amount.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.hintline{font-size:14px;color:var(--muted);min-height:20px;padding:0 10px}
+.hintline.good{color:var(--good)}.hintline.bad{color:var(--bad)}.hintline.warn{color:var(--warn)}
+.sugg{font-size:13.5px;padding:6px 12px;border-radius:10px;background:var(--soft);color:var(--ink2)}
+.sugg[hidden]{display:none}
+.fctl{flex:none;padding:0 12px calc(12px + var(--sb))}
+.metarow{display:flex;gap:8px;padding:0 0 10px}
+.note-in{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:11px 12px;font-size:16px;outline:none;-webkit-appearance:none}
+.note-in:focus{border-color:var(--ink2)}
+.datechip{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:13px;background:var(--surface);border:1px solid var(--line);font-size:14.5px;color:var(--ink2);overflow:hidden}
+.datechip svg{width:17px;height:17px}
+.datechip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.pad button{height:54px;border-radius:14px;font-size:24px;font-weight:500;background:var(--surface);display:grid;place-items:center;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.pad button:active{background:var(--press)}
+.pad button.fn{font-size:18px;color:var(--ink2);background:transparent}
+.pad button.fn:active{background:var(--soft)}
+.pad svg{width:24px;height:24px}
+@media (max-height:680px){.pad button{height:46px}.amount{font-size:46px}.fgh{margin-top:10px}}
+
+.toast{position:fixed;left:50%;bottom:calc(92px + var(--sb));transform:translate(-50%,14px);z-index:90;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .2s,transform .25s;display:flex;align-items:center;gap:16px;max-width:calc(100vw - 32px);width:max-content;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast.alarm{background:var(--bad);color:#fff}
+.toast button{color:inherit;font-weight:600;white-space:nowrap}
+
+.onb{min-height:calc(100vh - 60px);display:flex;flex-direction:column;justify-content:center;padding:24px 6px}
+.onb .oi{width:60px;height:60px;border-radius:19px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;margin-bottom:24px}
+.onb .oi svg{width:28px;height:28px}
+.onb h1{font-size:28px;font-weight:600;letter-spacing:-.02em;margin-bottom:10px}
+.onb p{color:var(--ink2);margin-bottom:22px;line-height:1.5}
+.onb .btn{margin-bottom:10px}
+.onb .f input{font-size:20px;text-align:center;letter-spacing:.03em}
+.err{color:var(--bad);font-size:13.5px;margin:-4px 2px 14px;line-height:1.45}
+html.locked,html.locked body{overflow:hidden}
+.ov{touch-action:none}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.calc{display:block;width:100%;margin:12px 0 10px;padding:10px 0 2px;border-top:1px solid var(--line);text-align:left}
+.ln{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink2);padding:3px 0}
+.ln b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.ln.bad span,.ln.bad b{color:var(--bad)}
+.ln.warn span,.ln.warn b{color:var(--warn)}
+.step .sth{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dots{display:flex;gap:4px;flex:none}
+.dots i{width:18px;height:5px;border-radius:3px;background:var(--soft)}
+.dots i.done{background:var(--good)}
+.dots i.on{background:var(--ink)}
+.stt{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:6px 0 12px}
+.stg{display:grid;gap:10px;font-size:14px;color:var(--ink2);line-height:1.45}
+.stg span{display:block;font-size:12.5px;color:var(--muted);margin-bottom:1px}
+.mom{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.step .mom:first-child{margin-top:0;padding-top:0;border-top:0}
+.momh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.momh b{font-weight:600}
+.momh b:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;padding:7px 0;font-size:14px}
+.mrow>span:nth-child(2){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow em{font-style:normal;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.mrow b{font-weight:600;font-variant-numeric:tabular-nums;min-width:72px;text-align:right;white-space:nowrap}
+.linkbtn{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500;font-size:14px;padding:8px 0 6px}
+.linkbtn svg{width:17px;height:17px}
+.res{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.res>span{font-weight:600}
+.rchips{display:flex;gap:6px;margin:10px 0 6px}
+.rchips button{flex:1;padding:10px 6px;border-radius:11px;background:var(--soft);font-size:14px;font-weight:500;color:var(--ink2);text-align:center}
+.rchips button.on{background:var(--ink);color:var(--bg)}
+.tv.inc{color:var(--good)}
+.tv.muted{color:var(--muted);font-weight:500;font-size:13.5px}
+.mseg{margin:2px 14px 6px}
+.fnote{font-size:13px;color:var(--muted);line-height:1.5;margin:10px 6px 12px}
+.mbadge{font-size:12.5px;font-weight:500;padding:4px 10px;border-radius:9px;background:var(--warn-soft);color:var(--warn)}
+.mbadge.inc{background:var(--good-soft);color:var(--good)}
+.pdots{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 12px}
+.pdots i{width:22px;height:22px;border-radius:7px;background:var(--soft)}
+.snum{width:28px;height:28px;border-radius:9px;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:600;flex:none;color:var(--ink2)}
+.kv.cur .snum{background:var(--ink);color:var(--bg)}
+.kv .v.sm{font-size:13px;color:var(--muted);font-weight:500}
+[hidden]{display:none!important}
+.btns .btn.ghost[data-a=edit]{flex:0 0 auto;padding-inline:22px}
+
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loading">Загружаю…</div></div>
+<button class="fab" id="fab" aria-label="Добавить"></button>
+<nav class="tabs" id="tabs"><div class="in">
+  <button data-tab="home"><span data-ic="chart-pie"></span>Обзор</button>
+  <button data-tab="list"><span data-ic="receipt-text"></span>Траты</button>
+  <button data-tab="plan"><span data-ic="target"></span>План</button>
+</div></nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+const CFG = window.BUDGET_CONFIG || {};
+const tg = (window.Telegram && window.Telegram.WebApp) || null;
+const inTg = !!(tg && tg.initData);
+const tgv = v => { try { return inTg && !!tg.isVersionAtLeast(v); } catch (e) { return false; } };
+const ICONS = {"baby": "<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/><path d=\"M15 12h.01\"/><path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/><path d=\"M9 12h.01\"/>", "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "bone": "<path d=\"M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z\"/>", "book-open": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>", "brain": "<path d=\"M12 18V5\"/><path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\"/><path d=\"M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294\"/><path d=\"M17.996 5.125a4 4 0 0 1 2.526 5.77\"/><path d=\"M18 18a4 4 0 0 0 2-7.465\"/><path d=\"M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517\"/><path d=\"M6 18a4 4 0 0 1-2-7.465\"/><path d=\"M6.004 5.125a4 4 0 0 0-2.526 5.77\"/>", "briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>", "bus": "<path d=\"M8 6v6\"/><path d=\"M15 6v6\"/><path d=\"M2 12h19.6\"/><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/>", "cake": "<path d=\"M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8\"/><path d=\"M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1\"/><path d=\"M2 21h20\"/><path d=\"M7 8v3\"/><path d=\"M12 8v3\"/><path d=\"M17 8v3\"/><path d=\"M7 4h.01\"/><path d=\"M12 4h.01\"/><path d=\"M17 4h.01\"/>", "calendar": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/>", "car": "<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>", "car-taxi-front": "<path d=\"M10 2h4\"/><path d=\"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8\"/><path d=\"M7 14h.01\"/><path d=\"M17 14h.01\"/><rect width=\"18\" height=\"8\" x=\"3\" y=\"10\" rx=\"2\"/><path d=\"M5 18v2\"/><path d=\"M19 18v2\"/>", "chart-pie": "<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "cloud-off": "<path d=\"M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057\"/><path d=\"M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78\"/><path d=\"m2 2 20 20\"/>", "coffee": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "credit-card": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/><path d=\"M6 14h2\"/>", "delete": "<path d=\"M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z\"/><path d=\"m12 9 6 6\"/><path d=\"m18 9-6 6\"/>", "droplets": "<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05\"/><path d=\"M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\"/>", "dumbbell": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\"/><path d=\"m2.5 21.5 1.4-1.4\"/><path d=\"m20.1 3.9 1.4-1.4\"/><path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\"/><path d=\"m9.6 14.4 4.8-4.8\"/>", "flower-2": "<path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 10v12\"/><path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5\"/><path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5\"/>", "gift": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>", "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>", "hand": "<path d=\"M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"/><path d=\"M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2\"/><path d=\"M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8\"/><path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>", "hand-heart": "<path d=\"M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\"/><path d=\"m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95\"/><path d=\"m2 15 6 6\"/><path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91\"/>", "heart-pulse": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/><path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>", "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "landmark": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>", "languages": "<path d=\"m5 8 6 6\"/><path d=\"m4 14 6-6 2-3\"/><path d=\"M2 5h12\"/><path d=\"M7 2h1\"/><path d=\"m22 22-5-10-5 10\"/><path d=\"M14 18h6\"/>", "leaf": "<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\"/><path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\"/>", "mic-vocal": "<path d=\"m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12\"/><path d=\"M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5\"/><circle cx=\"16\" cy=\"7\" r=\"5\"/>", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/><circle cx=\"6\" cy=\"19\" r=\"3\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "palette": "<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "party-popper": "<path d=\"M10 2.015a3 3 0 0 1 .836 3.216\"/><path d=\"M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2\"/><path d=\"M15 2h.01\"/><path d=\"M21 16h.01\"/><path d=\"M22 11.764a3 3 0 0 0-4.246.247\"/><path d=\"M22 7h.01\"/><path d=\"M3.828 15.828 8.13 20.13\"/><path d=\"m5.46 11.462 7.001 7\"/><path d=\"M6 3h.01\"/><path d=\"M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z\"/>", "paw-print": "<circle cx=\"11\" cy=\"4\" r=\"2\"/><circle cx=\"18\" cy=\"8\" r=\"2\"/><circle cx=\"20\" cy=\"16\" r=\"2\"/><path d=\"M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z\"/>", "piggy-bank": "<path d=\"M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z\"/><path d=\"M16 10h.01\"/><path d=\"M2 8v1a2 2 0 0 0 2 2h1\"/>", "pill": "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7\"/><path d=\"m8.5 8.5 7 7\"/>", "plane": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2\"/>", "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "popcorn": "<path d=\"M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4\"/><path d=\"M10 22 9 8\"/><path d=\"m14 22 1-14\"/><path d=\"M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z\"/>", "receipt-text": "<path d=\"M13 16H8\"/><path d=\"M14 8H8\"/><path d=\"M16 12H8\"/><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"/>", "scissors": "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>", "send": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/><path d=\"M20.7 3.3 9.34 14.66\"/>", "shapes": "<path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"/>", "shirt": "<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23\"/>", "shopping-bag": "<path d=\"M16 10a4 4 0 0 1-8 0\"/><path d=\"M3.103 6.034h17.794\"/><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/>", "shopping-basket": "<path d=\"m15 11-1 9\"/><path d=\"m19 11-4-7\"/><path d=\"M2 11h20\"/><path d=\"m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4\"/><path d=\"M4.5 15.5h15\"/><path d=\"m5 11 4-7\"/><path d=\"m9 11 1 9\"/>", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>", "sprout": "<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\"/><path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\"/><path d=\"M5 21h14\"/>", "tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>", "ticket": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>", "train-front": "<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>", "utensils": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\"/>", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "wifi": "<path d=\"M12 20h.01\"/><path d=\"M2 8.82a15 15 0 0 1 20 0\"/><path d=\"M5 12.859a10 10 0 0 1 14 0\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>"};
+const icon = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.shapes}</svg>`;
+
+/* ─── утилиты ─── */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+const N = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const fmt = v => Math.round(Math.abs(N(v))).toLocaleString('ru-RU');
+const rub = v => (Math.round(N(v)) < 0 ? '−' : '') + fmt(v) + ' ₽';
+const plural = (n, f) => { n = Math.abs(n) % 100; const d = n % 10; return n > 10 && n < 20 ? f[2] : d > 1 && d < 5 ? f[1] : d === 1 ? f[0] : f[2]; };
+const TRAT = ['трата', 'траты', 'трат'], RAZ = ['раз', 'раза', 'раз'];
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+const LS = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const parts = p => String(p).split('/').filter(Boolean);
+function getPath(o, p) { let c = o; for (const k of parts(p)) { if (c == null) return undefined; c = c[k]; } return c; }
+function setPath(o, p, v) {
+  const ks = parts(p); if (!ks.length) return;
+  let c = o;
+  for (let i = 0; i < ks.length - 1; i++) { if (c[ks[i]] == null || typeof c[ks[i]] !== 'object') c[ks[i]] = {}; c = c[ks[i]]; }
+  const l = ks[ks.length - 1];
+  if (v === undefined || v === null) delete c[l]; else c[l] = v;
+}
+
+/* ─── даты и периоды ─── */
+const pad2 = n => String(n).padStart(2, '0');
+const isoOf = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const parse = s => { const a = String(s).split('-').map(Number); return new Date(a[0], (a[1] || 1) - 1, a[2] || 1); };
+const today = () => isoOf(new Date());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return isoOf(d); };
+const dayDiff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const MG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const MN = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const MP = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
+const MS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const WDF = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+const dLong = s => { const d = parse(s); return d.getDate() + ' ' + MG[d.getMonth()]; };
+const dShort = s => { const d = parse(s); return d.getDate() + ' ' + MS[d.getMonth()]; };
+const startDay = () => Math.min(28, Math.max(1, Math.round(N(S.settings.startDay)) || 1));
+function pkOf(s) { const d = parse(s); let y = d.getFullYear(), m = d.getMonth(); if (d.getDate() < startDay()) { m--; if (m < 0) { m = 11; y--; } } return `${y}-${pad2(m + 1)}`; }
+function pRange(pk) { const [y, m] = pk.split('-').map(Number); return [isoOf(new Date(y, m - 1, startDay())), isoOf(new Date(y, m, startDay() - 1))]; }
+function pShift(pk, n) { let [y, m] = pk.split('-').map(Number); m += n; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return `${y}-${pad2(m)}`; }
+const pMonth = pk => Number(pk.split('-')[1]) - 1;
+function pName(pk) { const y = Number(pk.split('-')[0]); return MN[pMonth(pk)] + (y !== new Date().getFullYear() && pk !== curPk() ? ' ' + y : ''); }
+const curPk = () => pkOf(today());
+const dateLabel = s => s === today() ? 'Сегодня' : s === addDays(today(), -1) ? 'Вчера' : dShort(s);
+const timeOf = t => { const d = t.ts ? new Date(N(t.ts)) : null; return d && isoOf(d) === t.date ? pad2(d.getHours()) + ':' + pad2(d.getMinutes()) : ''; };
+const timesText = (n, times) => !times ? `${n} ${plural(n, TRAT)}` : n <= times ? `${n} из ${times}` : `${n} ${plural(n, RAZ)} при плане ${times}`;
+
+/* ─── справочники ─── */
+const GROUPS = [['care', 'Забота о себе', 'Забота', '#6670A8'], ['beauty', 'Красота', 'Красота', '#C0607E'], ['study', 'Занятия и спорт', 'Занятия', '#3E7C59'], ['limits', 'Лимиты на месяц', 'Лимиты', '#C9893A']];
+const GNAME = {}, GCOL = {}, GSHORT = {};
+GROUPS.forEach(([k, n, s, c]) => { GNAME[k] = n; GSHORT[k] = s; GCOL[k] = c; });
+const TYPES = ['plan', 'extra', 'pack', 'mom', 'inc'];
+const isBudget = t => t === 'plan' || t === 'extra' || t === 'pack';
+const PALETTE = ['#C8553D', '#B5473F', '#C0607E', '#8E5B8C', '#6670A8', '#4A7BA8', '#3F8A86', '#3E7C59', '#6B8F3A', '#B8962E', '#D08A3E', '#A0703C', '#8A6A50', '#6F7780'];
+const CAT_ICONS = ['hand-heart', 'brain', 'bone', 'sparkles', 'droplets', 'scissors', 'hand', 'languages', 'mic-vocal', 'dumbbell', 'car-taxi-front', 'shirt', 'utensils', 'shopping-bag', 'shopping-basket', 'coffee', 'gift', 'shapes', 'house', 'car', 'bus', 'train-front', 'plane', 'heart-pulse', 'pill', 'smartphone', 'wifi', 'paw-print', 'graduation-cap', 'book-open', 'music', 'ticket', 'popcorn', 'palette', 'flower-2', 'leaf', 'wallet', 'landmark', 'banknote', 'tag', 'piggy-bank', 'credit-card', 'briefcase', 'zap', 'baby', 'cake', 'party-popper', 'package'];
+const STEPS = {
+  s1: {from: '2026-12', t: 'Смотрю и записываю', me: 'Всё по плану, плюс одежда — лимит 15 000 ₽', mom: 'Еда и доставка. Всё, что с маминой карты, — записываю'},
+  s2: {from: '2027-01', t: 'Еда — моя', me: 'Плюс продукты и доставка — лимит по калькулятору еды', mom: 'Крупные и неожиданные траты'},
+  s3: {from: '2027-02', t: 'Почти всё сама', me: 'Все свои траты', mom: 'Только экстренное — и я это записываю'},
+  s4: {from: '2027-03', t: 'Я взрослая', me: 'Живу на свои и начинаю понемногу откладывать', mom: 'Ничего — мамина карта на всякий случай'}
+};
+const RESNOTE = {
+  yes: 'Получилось — можно спокойно переходить к следующему шагу.',
+  almost: 'Почти — это тоже шаг. Можно повторить или двигаться дальше.',
+  no: 'Ничего страшного: ошибаться можно, главное — видеть цифры.'
+};
+function tgName() { try { const u = tg.initDataUnsafe && tg.initDataUnsafe.user; return u ? (u.first_name || u.username || '') : ''; } catch (e) { return ''; } }
+const myName = () => (inTg && tgName()) || LS.get('nb2.name') || '';
+
+/* ─── данные по умолчанию: из таблицы «Мой бюджет», «Платежи» и «Учусь жить на свои» ─── */
+function seed() {
+  const C = (name, type, group, color, ic, order, o = {}) => Object.assign({name, type, group, color, icon: ic, order, typical: 0, times: 0, hint: ''}, o);
+  const ts = (d, h) => parse(d).getTime() + h * 36e5;
+  return {
+    v: 4,
+    settings: {startDay: 10},
+    cats: {
+      c_di: C('Диана, массаж', 'plan', 'care', '#6670A8', 'hand-heart', 1, {typical: 8000, times: 5, hint: '6 000–8 000 ₽ за сеанс'}),
+      c_psy: C('Психотерапевт', 'plan', 'care', '#4A7BA8', 'brain', 2, {typical: 12000, times: 1}),
+      c_kin: C('Кинезиолог', 'plan', 'care', '#3F8A86', 'bone', 3, {typical: 9000, times: 1, hint: 'Раз в месяц'}),
+      c_zh: C('Жанна', 'plan', 'care', '#B8962E', 'sparkles', 4, {typical: 10000, times: 3, hint: '7 500–10 000 ₽ за встречу'}),
+      c_cos: C('Косметолог', 'plan', 'beauty', '#C0607E', 'droplets', 5, {typical: 20000, times: 1, hint: 'Половина процедур — всего 30–40 тыс. за раз'}),
+      c_hair: C('Парикмахер', 'plan', 'beauty', '#8E5B8C', 'scissors', 6, {typical: 20000, times: 1, hint: 'Следующий — конец февраля, перед свадьбой'}),
+      c_nail: C('Маникюр и педикюр', 'plan', 'beauty', '#B5473F', 'hand', 7, {typical: 10000, times: 1}),
+      c_eng: C('Английский', 'plan', 'study', '#3E7C59', 'languages', 8, {typical: 2500, times: 7, hint: 'Своя часть — половину платит мама'}),
+      c_voc: C('Вокал', 'plan', 'study', '#A0703C', 'mic-vocal', 9, {typical: 3000, times: 3}),
+      c_wc: C('Тренировки World Class', 'pack', 'study', '#4A7BA8', 'dumbbell', 10, {pack: 11, packFrom: '2026-12-10', hint: 'Пакет уже оплачен'}),
+      c_clo: C('Одежда', 'plan', 'limits', '#8A6A50', 'shirt', 12, {hint: 'На отдельную карту. Закончились — шопинг ждёт следующего месяца'}),
+      c_food: C('Еда и доставка', 'plan', 'limits', '#C8553D', 'utensils', 13, {hint: 'С 10 января — моя. Лимит по калькулятору еды'}),
+      c_dix: C('Диана, доп. встреча', 'extra', 'care', '#6670A8', 'hand-heart', 14, {typical: 8000, times: 2, hint: 'Если очень плохо'}),
+      c_oth: C('Другое', 'extra', 'limits', '#6F7780', 'shapes', 15),
+      m_food: C('Еда и доставка', 'mom', '', '#C8553D', 'utensils', 21),
+      m_taxi: C('Такси', 'mom', '', '#D08A3E', 'car-taxi-front', 22),
+      m_clo: C('Одежда и шопинг', 'mom', '', '#8A6A50', 'shopping-bag', 23),
+      m_beauty: C('Красота', 'mom', '', '#C0607E', 'sparkles', 24),
+      m_oth: C('Другое', 'mom', '', '#6F7780', 'shapes', 25),
+      i_sal: C('Мой доход', 'inc', '', '#2F6A4E', 'wallet', 31, {regular: true}),
+      i_dep: C('С вклада', 'inc', '', '#2F6A4E', 'landmark', 32, {regular: true, hint: 'каждое 1 число'}),
+      i_pen: C('Пенсия', 'inc', '', '#2F6A4E', 'banknote', 33, {regular: true}),
+      i_com: C('Комиссионка', 'inc', '', '#2F6A4E', 'tag', 34, {hint: 'Приходит непредсказуемо, 5 000–25 000 ₽. В план не берём — записываю, когда пришло'}),
+      i_oth: C('Другое поступление', 'inc', '', '#2F6A4E', 'piggy-bank', 35)
+    },
+    plan: {
+      '2026-12': {
+        inc: {i_sal: 120000, i_dep: 175000, i_pen: 28000},
+        lim: {c_di: 40000, c_psy: 12000, c_kin: 9000, c_zh: 29000, c_cos: 20000, c_hair: 20000, c_nail: 10000,
+          c_eng: 17500, c_voc: 9000, c_clo: 15000, c_food: 0, c_dix: 16000, c_oth: 0}
+      },
+      '2027-01': {lim: {c_hair: 0, c_food: 50000}},
+      '2027-02': {lim: {c_hair: 20000}}
+    },
+    tx: {
+      t0zh: {amount: 9000, cat: 'c_zh', date: '2026-12-10', note: '', by: '', ts: ts('2026-12-10', 12)},
+      t0com: {amount: 19860, cat: 'i_com', date: '2026-12-10', note: '', by: '', ts: ts('2026-12-10', 12.5)}
+    },
+    steps: clone(STEPS),
+    stepres: {}
+  };
+}
+const OLD_S1 = 'Всё по плану, плюс такси и одежда — лимиты по 15 000 ₽';
+function dropTaxi(d) {
+  for (const id in d.tx) { const t = d.tx[id]; if (t && t.cat === 'c_taxi') { t.cat = 'c_oth'; t.note = ['Такси', t.note].filter(Boolean).join(' · '); } }
+  delete d.cats.c_taxi;
+  for (const k in d.plan) if (d.plan[k] && d.plan[k].lim) delete d.plan[k].lim.c_taxi;
+  if (d.steps && d.steps.s1 && d.steps.s1.me === OLD_S1) d.steps.s1.me = STEPS.s1.me;
+  d.v = 4;
+  return d;
+}
+function migrate(d) {
+  if (d && N(d.v) >= 4) return {data: d, changed: false};
+  if (d && N(d.v) === 3 && d.cats) { d = clone(d); d.tx = d.tx || {}; d.plan = d.plan || {}; return {data: dropTaxi(d), changed: true}; }
+  const n = seed();
+  if (d && d.tx && typeof d.tx === 'object') {
+    for (const id in d.tx) {
+      const t = d.tx[id]; if (!t || typeof t !== 'object' || !t.date) continue;
+      if (!n.cats[t.cat]) { const old = d.cats && d.cats[t.cat] && d.cats[t.cat].name; t.note = [t.note, old].filter(Boolean).join(' · '); t.cat = 'c_oth'; }
+      n.tx[id] = t;
+    }
+  }
+  if (d && d.settings && d.settings.startDay) n.settings.startDay = d.settings.startDay;
+  return {data: n, changed: true};
+}
+function normalize(d) {
+  d = d && typeof d === 'object' ? d : {};
+  d.settings = Object.assign({startDay: 10}, d.settings || {});
+  for (const k of ['cats', 'plan', 'tx', 'steps', 'stepres']) if (!d[k] || typeof d[k] !== 'object') d[k] = {};
+  if (!Object.keys(d.steps).length) d.steps = clone(STEPS);
+  for (const id in d.cats) {
+    const c = d.cats[id];
+    if (!c || typeof c !== 'object') { delete d.cats[id]; continue; }
+    if (!TYPES.includes(c.type)) c.type = 'plan';
+    if (isBudget(c.type) && !GNAME[c.group]) c.group = 'limits';
+    if (!/^#[0-9a-f]{6}$/i.test(c.color || '')) c.color = '#6F7780';
+    if (!ICONS[c.icon]) c.icon = 'shapes';
+    if (!c.name) c.name = 'Без названия';
+  }
+  for (const id in d.tx) { const t = d.tx[id]; if (!t || typeof t !== 'object' || !t.date) delete d.tx[id]; }
+  return d;
+}
+
+/* ─── состояние ─── */
+const MODE = CFG.firebaseUrl ? 'cloud' : 'local';
+const FB = String(CFG.firebaseUrl || '').trim().replace(/\/+$/, '');
+let S = null, code = null, view = null, isDark = false;
+let tab = ['home', 'list', 'plan'].includes(LS.get('nb2.tab')) ? LS.get('nb2.tab') : 'home';
+let filt = '';
+let sync = MODE === 'local' ? 'local' : 'connecting', syncShown = '', syncT = null;
+const app = $('#app');
+
+/* ─── хранилище: только это устройство ─── */
+const Local = {
+  start() {
+    let d = null;
+    try { d = JSON.parse(LS.get('nb3.local') || 'null'); } catch (e) {}
+    if (!d) { try { const old = JSON.parse(LS.get('nb2.local') || 'null'); if (old && old.cats) d = migrate(old).data; } catch (e) {} }
+    S = normalize(d && d.cats ? migrate(d).data : seed());
+    this.save();
+    boot();
+  },
+  save() { LS.set('nb3.local', JSON.stringify(S)); }
+};
+
+/* ─── хранилище: общая база Firebase (обновляется сразу на всех телефонах) ─── */
+const Cloud = {
+  base: '', es: null, pending: {}, flushing: false, again: false, loaded: false, rt: null, ft: null, hiddenAt: 0,
+  start() {
+    this.base = FB + '/budgets/' + encodeURIComponent(code);
+    try { this.pending = JSON.parse(LS.get('nb3.pend.' + code) || '{}') || {}; } catch (e) { this.pending = {}; }
+    try { const c = JSON.parse(LS.get('nb3.cache.' + code) || 'null'); if (c && c.cats && N(c.v) >= 3) { S = normalize(migrate(c).data); boot(); } } catch (e) {}
+    this.connect();
+    window.addEventListener('online', () => { this.ensure(); this.flush(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') { this.hiddenAt = Date.now(); return; }
+      if (this.hiddenAt && Date.now() - this.hiddenAt > 20000) this.connect(); else this.ensure();
+      this.flush();
+    });
+  },
+  ensure() { if (!this.es || this.es.readyState === 2) this.connect(); },
+  connect() {
+    clearTimeout(this.rt);
+    try { if (this.es) this.es.close(); } catch (e) {}
+    let es;
+    try { es = this.es = new EventSource(this.base + '.json'); } catch (e) { setSync('offline'); return; }
+    es.addEventListener('put', e => this.onEv(e.data, false));
+    es.addEventListener('patch', e => this.onEv(e.data, true));
+    es.addEventListener('cancel', () => setSync('denied'));
+    es.addEventListener('auth_revoked', () => setSync('denied'));
+    es.onopen = () => setSync(this.hasPending() ? 'saving' : 'ok');
+    es.onerror = () => {
+      if (sync !== 'denied') setSync('offline');
+      if (es.readyState === 2) { clearTimeout(this.rt); this.rt = setTimeout(() => this.connect(), 6000); }
+    };
+  },
+  hasPending() { return Object.keys(this.pending).length > 0; },
+  onEv(raw, merge) {
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m || typeof m.path !== 'string') return;
+    const {path, data} = m;
+    if (path === '/' && !merge) {
+      if (!data || typeof data !== 'object' || !data.cats) {
+        S = normalize(S && S.cats ? S : seed());   // пустой бюджет — создаём из таблицы
+        this.queue('', S); this.persist(); this.flush();
+      } else {
+        const mg = migrate(data);
+        S = normalize(mg.data);
+        if (mg.changed) { this.queue('', S); this.persist(); this.flush(); } else this.reapply();
+      }
+    } else if (merge) {
+      for (const k in data || {}) this.remote(path.replace(/\/+$/, '') + '/' + k, data[k]);
+    } else {
+      this.remote(path, data);
+    }
+    if (sync !== 'denied') setSync(this.hasPending() ? 'saving' : 'ok');
+    this.cache();
+    if (!this.loaded) { this.loaded = true; boot(); } else render();
+  },
+  remote(path, data) {
+    const ks = parts(path);
+    if (!ks.length) { S = normalize(migrate(data).data); this.reapply(); return; }
+    if (this.loaded && ks[0] === 'tx' && ks.length === 2 && data && typeof data === 'object' && !S.tx[ks[1]]) notifyRemote(data);
+    setPath(S, path, data);
+  },
+  reapply() { for (const p in this.pending) { if (!p) continue; const v = this.pending[p]; setPath(S, p, v.d ? undefined : clone(v.v)); } },
+  queue(p, v) { this.pending[p] = v === undefined ? {d: 1} : {v: clone(v)}; },
+  save(paths) { for (const p of paths) this.queue(p, getPath(S, p)); this.persist(); this.cache(); this.flush(); },
+  persist() { LS.set('nb3.pend.' + code, JSON.stringify(this.pending)); },
+  cache() { if (S) LS.set('nb3.cache.' + code, JSON.stringify(S)); },
+  async flush() {
+    if (this.flushing) { this.again = true; return; }
+    if (!this.hasPending()) return;
+    this.flushing = true; setSync('saving');
+    let fail = '';
+    const keys = Object.keys(this.pending).sort((a, b) => a.length - b.length);
+    for (const p of keys) {
+      const v = this.pending[p]; if (!v) continue;
+      try {
+        const r = await fetch(p ? `${this.base}/${p}.json` : `${this.base}.json`, v.d ? {method: 'DELETE'} : {method: 'PUT', body: JSON.stringify(v.v)});
+        if (r.status === 401 || r.status === 403) { fail = 'denied'; break; }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (this.pending[p] === v) delete this.pending[p];
+      } catch (e) { fail = 'offline'; break; }
+    }
+    this.persist(); this.flushing = false;
+    if (fail) { setSync(fail); clearTimeout(this.ft); this.ft = setTimeout(() => this.flush(), 6000); return; }
+    if (this.again || this.hasPending()) { this.again = false; this.flush(); return; }
+    setSync(this.es && this.es.readyState === 1 ? 'ok' : 'offline');
+  }
+};
+
+function setSync(s) {
+  sync = s;
+  $$('[data-sync]').forEach(el => { el.textContent = syncText(); });
+  clearTimeout(syncT);
+  const want = s === 'offline' || s === 'denied' ? s : '';
+  if (want === syncShown) return;
+  if (want) syncT = setTimeout(() => { syncShown = want; render(); }, s === 'denied' ? 0 : 3500);
+  else { syncShown = ''; render(); }
+}
+const syncText = () => ({ok: 'подключено', saving: 'сохраняю…', offline: 'нет связи', denied: 'нет доступа', connecting: 'подключаюсь…', local: 'только это устройство'}[sync] || '');
+function commit(...paths) {
+  render();
+  if (MODE === 'local') Local.save(); else Cloud.save(paths);
+}
+function notifyRemote(t) {
+  const me = myName();
+  if (!t.by || t.by === me) return;
+  const c = S.cats[t.cat];
+  toast(`${t.by}: ${c ? c.name : 'запись'} · ${c && c.type === 'inc' ? '+' + fmt(t.amount) + ' ₽' : rub(t.amount)}`);
+  haptic('light');
+}
+
+/* ─── расчёты ─── */
+const catsSorted = () => Object.entries(S.cats).sort((a, b) => N(a[1].order) - N(b[1].order) || String(a[1].name).localeCompare(String(b[1].name), 'ru'));
+function resolve(pk, sub, id) {
+  const keys = Object.keys(S.plan).filter(k => /^\d{4}-\d{2}$/.test(k)).sort();
+  if (!keys.length) return 0;
+  const eff = pk < keys[0] ? keys[0] : pk;
+  let val;
+  for (const k of keys) {
+    if (k > eff) break;
+    const v = S.plan[k] && S.plan[k][sub] && S.plan[k][sub][id];
+    if (v !== undefined && v !== null) val = v;
+  }
+  return N(val);
+}
+const limitOf = (pk, id) => resolve(pk, 'lim', id);
+const incomeOf = (pk, id) => resolve(pk, 'inc', id);
+const kindOf = t => { const c = S.cats[t.cat]; return c && c.type === 'inc' ? 'inc' : c && c.type === 'mom' ? 'mom' : 'me'; };
+function spentIn(pk, cat, ex) {
+  const [f, t] = pRange(pk); let s = 0;
+  for (const id in S.tx) { const x = S.tx[id]; if (id !== ex && x.cat === cat && x.date >= f && x.date <= t) s += N(x.amount); }
+  return s;
+}
+function packUsed(cid) {
+  const c = S.cats[cid]; let n = 0;
+  for (const id in S.tx) { const t = S.tx[id]; if (t.cat === cid && (!c.packFrom || t.date >= c.packFrom)) n++; }
+  return n;
+}
+function calc(pk) {
+  const [from, to] = pRange(pk), txs = [], per = {}, mom = {};
+  let momT = 0, incL = 0;
+  for (const id in S.tx) {
+    const t = S.tx[id];
+    if (t.date < from || t.date > to) continue;
+    txs.push([id, t]);
+    const c = S.cats[t.cat], ty = c ? c.type : 'extra', a = N(t.amount);
+    if (ty === 'inc') { incL += a; continue; }
+    if (ty === 'mom') { momT += a; const m = mom[t.cat] || (mom[t.cat] = {spent: 0, n: 0}); m.spent += a; m.n++; continue; }
+    const p = per[t.cat] || (per[t.cat] = {spent: 0, n: 0}); p.spent += a; p.n++;
+  }
+  const rows = []; let P = 0, T = 0, O = 0, Te = 0, X = 0, Ireg = 0;
+  for (const [id, c] of catsSorted()) {
+    if (c.type === 'inc' && c.regular && !c.archived) Ireg += incomeOf(pk, id);
+    if (!isBudget(c.type)) continue;
+    const pack = c.type === 'pack', extra = c.type === 'extra';
+    const lim = pack ? 0 : limitOf(pk, id), p = per[id] || {spent: 0, n: 0};
+    if (!(p.spent > 0 || p.n > 0 || (!c.archived && (extra || pack || lim > 0)))) continue;
+    rows.push({id, c, lim, spent: p.spent, n: p.n, extra, pack});
+    T += p.spent;
+    if (extra) { Te += p.spent; X += Math.max(lim - p.spent, 0); }
+    else { P += lim; O += Math.max(p.spent - lim, 0); }
+  }
+  for (const cid in per) if (!S.cats[cid]) { T += per[cid].spent; Te += per[cid].spent; }
+  const I = Ireg + incL;
+  return {pk, from, to, txs, rows, mom, momT, incL, Ireg, I, P, T, O, Te, X, proj: I - P - O - Te, actual: I - T};
+}
+function minPk() {
+  let m = curPk();
+  for (const k in S.plan) if (k < m && /^\d{4}-\d{2}$/.test(k)) m = k;
+  for (const id in S.tx) { const p = pkOf(S.tx[id].date); if (p < m) m = p; }
+  return m;
+}
+const stepsSorted = () => Object.entries(S.steps).filter(([, s]) => s && s.from).sort((a, b) => String(a[1].from).localeCompare(String(b[1].from)));
+function stepOf(pk) {
+  const st = stepsSorted(); let i = -1;
+  st.forEach(([, s], k) => { if (s.from <= pk) i = k; });
+  return i < 0 ? null : {i, n: st.length, s: st[i][1], last: i === st.length - 1};
+}
+
+/* ─── оформление ─── */
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+function lighten(hex, k) { const n = parseInt(hex.slice(1), 16), f = x => Math.round(x + (255 - x) * k); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+function ci(c, cls) {
+  const col = c && /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#8D877D';
+  return `<span class="ci${cls ? ' ' + cls : ''}" style="background:${rgba(col, isDark ? .24 : .13)};color:${isDark ? lighten(col, .3) : col}">${icon(c ? c.icon : 'shapes')}</span>`;
+}
+function syncPill() {
+  if (MODE !== 'cloud' || !syncShown) return '';
+  return `<div class="pill">${icon('cloud-off')}${syncShown === 'denied' ? 'Нет доступа к базе — проверьте правила' : 'Нет связи — сохраню, когда появится интернет'}</div>`;
+}
+function header(title, sub) {
+  return `<header class="top"><div><h1>${title}</h1><div class="sub">${sub}</div>${syncPill()}</div>
+    <div class="pnav"><button data-act="prev" ${view <= minPk() ? 'disabled' : ''} aria-label="Предыдущий месяц">${icon('chevron-left')}</button><button data-act="next" ${view >= curPk() ? 'disabled' : ''} aria-label="Следующий месяц">${icon('chevron-right')}</button></div></header>`;
+}
+
+/* ─── экран «Обзор» ─── */
+function vHome() {
+  const c = calc(view), cur = view === curPk(), total = dayDiff(c.from, c.to) + 1;
+  const di = cur ? Math.min(Math.max(dayDiff(c.from, today()) + 1, 1), total) : total;
+  const left = total - di;
+  const sub = `${dShort(c.from)} — ${dShort(c.to)} · ` + (cur ? (left > 0 ? `ещё ${left} ${plural(left, ['день', 'дня', 'дней'])}` : 'последний день') : 'завершён');
+  let h = header(pName(view), sub);
+
+  const over = c.T > c.P;
+  const base = Math.max(c.P, 1);
+  const wPlan = Math.min((c.T - c.Te) / base, 1) * 100;
+  const wExtra = Math.min(c.Te / base * 100, 100 - wPlan);
+  const overRows = c.rows.filter(r => !r.extra && r.spent > r.lim);
+  const nMine = c.txs.filter(([, t]) => kindOf(t) === 'me').length;
+  let status = '';
+  if (!nMine) status = `<div class="status">${icon('plus')}<span>${cur ? 'Своих трат пока нет — добавьте кнопкой&nbsp;«+»' : 'Своих трат в этом месяце не было'}</span></div>`;
+  else if (!overRows.length) status = `<div class="status ok">${icon('check')}<span>Все категории в рамках плана</span></div>`;
+
+  h += `<section class="card hero">
+    <div class="lbl">${cur ? 'Потрачено из своих' : 'Потрачено за месяц'}</div>
+    <div class="amt"><span class="big${over ? ' bad' : ''}">${rub(c.T)}</span>${c.P > 0 ? `<span class="of">из ${rub(c.P)}</span>` : ''}</div>
+    <div class="trackwrap"><div class="track">${over
+      ? '<span style="width:100%;background:var(--bad)"></span>'
+      : `<span style="width:${wPlan}%;background:var(--ink)"></span><span style="width:${wExtra}%;background:var(--warn)"></span>`}</div>${cur ? `<i class="now" style="left:${(di - .5) / total * 100}%"></i>` : ''}</div>
+    <div class="meta"><span>${over ? `Сверх плана <b class="bad">${rub(c.T - c.P)}</b>` : `Осталось по плану <b>${rub(c.P - c.T)}</b>`}</span><span>${cur ? `день ${di} из ${total}` : `${nMine} ${plural(nMine, TRAT)}`}</span></div>
+    ${c.Te > 0 && !over ? `<div class="legend"><span><i style="background:var(--ink)"></i>по плану</span><span><i style="background:var(--warn)"></i>вне плана ${rub(c.Te)}</span></div>` : ''}
+    ${status}
+  </section>`;
+
+  const near = cur ? c.rows.filter(r => !r.extra && !r.pack && r.lim > 0 && r.spent < r.lim && r.spent >= r.lim * .85) : [];
+  if (overRows.length || near.length) {
+    h += '<section class="alerts">' +
+      overRows.map(r => `<button class="al" data-act="cat" data-id="${r.id}">${ci(r.c, 'sm')}<span class="am"><span class="t">${esc(r.c.name)}</span><span class="s">${r.lim > 0 ? 'сверх плана на ' + rub(r.spent - r.lim) : 'нет в плане месяца · ' + rub(r.spent)}</span></span>${icon('chevron-right', 'chev')}</button>`).join('') +
+      near.map(r => `<button class="al warn" data-act="cat" data-id="${r.id}">${ci(r.c, 'sm')}<span class="am"><span class="t">${esc(r.c.name)}</span><span class="s">осталось ${rub(r.lim - r.spent)} из ${rub(r.lim)}</span></span>${icon('chevron-right', 'chev')}</button>`).join('') +
+      '</section>';
+  }
+
+  const st = stepOf(view);
+  const sv = cur ? c.proj : c.actual;
+  const ln = (k, v, cls) => `<div class="ln${cls ? ' ' + cls : ''}"><span>${k}</span><b>${v}</b></div>`;
+  let calcRows = ln('Доходы', rub(c.I));
+  if (cur) {
+    calcRows += ln('План трат', rub(-c.P));
+    if (c.O > 0) calcRows += ln('Сверх плана', rub(-c.O), 'bad');
+    if (c.Te > 0) calcRows += ln('Вне плана', rub(-c.Te), 'warn');
+  } else calcRows += ln('Потрачено', rub(-c.T));
+  let svNote = cur ? 'Подушка на месяц: еда и неожиданное.' : 'Доходы месяца минус все свои траты.';
+  if (cur && c.X > 0) svNote += `<br>Если понадобится всё «под вопросом» — останется ${rub(c.proj - c.X)}.`;
+  svNote += st && !st.last ? '<br>Накопления — с весны. Пока не откладываем, и это нормально.' : '<br>Можно понемногу откладывать из запаса.';
+  h += `<section class="card sv">
+    <div class="lbl">${cur ? 'Свободно — запас на месяц' : 'Осталось в запасе'}</div>
+    <div class="mid${sv < 0 ? ' bad' : ''}">${rub(sv)}</div>
+    <button class="calc" data-act="toplan">${calcRows}</button>
+    <div class="note">${svNote}</div>
+  </section>`;
+
+  h += stepCard(c, st, cur, left);
+
+  for (const [g, gname] of GROUPS) {
+    const rs = c.rows.filter(r => !r.extra && r.c.group === g);
+    if (!rs.length) continue;
+    const sp = rs.reduce((a, r) => a + r.spent, 0), lm = rs.reduce((a, r) => a + r.lim, 0);
+    h += `<div class="gh"><b><i class="od" style="background:${GCOL[g]}"></i>${gname}</b><span>${lm > 0 ? `${rub(sp)} из ${rub(lm)}` : ''}</span></div><section class="card list">${rs.map(r => catRow(r, cur)).join('')}</section>`;
+  }
+  const ex = c.rows.filter(r => r.extra);
+  if (ex.length) h += `<div class="gh"><b>Под вопросом</b><span>не входят в план</span></div><section class="card list">${ex.map(r => catRow(r, cur)).join('')}</section>`;
+  return h;
+}
+function stepCard(c, st, cur, left) {
+  const moms = catsSorted().filter(([id, x]) => x.type === 'mom' && c.mom[id]);
+  if (!st && !c.momT) return '';
+  let s = '<section class="card step">';
+  if (st) {
+    s += `<div class="sth"><span class="lbl">Учусь жить на свои · шаг ${st.i + 1} из ${st.n}</span><span class="dots">${Array.from({length: st.n}, (_, i) => `<i class="${i < st.i ? 'done' : i === st.i ? 'on' : ''}"></i>`).join('')}</span></div>
+      <div class="stt">${esc(st.s.t)}</div>
+      <div class="stg"><div><span>Плачу сама</span>${esc(st.s.me)}</div><div><span>С маминой карты</span>${esc(st.s.mom)}</div></div>`;
+  }
+  s += `<div class="mom"><div class="momh"><b>С маминой карты в ${MP[pMonth(c.pk)]}</b><b>${rub(c.momT)}</b></div>`;
+  s += moms.length
+    ? moms.map(([id, x]) => `<button class="mrow" data-act="cat" data-id="${id}">${ci(x, 'xs')}<span>${esc(x.name)}</span><em>${c.mom[id].n} ${plural(c.mom[id].n, RAZ)}</em><b>${rub(c.mom[id].spent)}</b></button>`).join('')
+    : '<p class="note" style="margin:4px 0 2px">Пока ничего не записано.</p>';
+  s += `<button class="linkbtn" data-act="addmom">${icon('plus')}Записать трату с маминой карты</button>
+    <p class="note">Без чувства вины — просто записываю. Так видно, что взять на себя следующим шагом.</p></div>`;
+  if (st && (!cur || left <= 5)) {
+    const r = S.stepres[c.pk];
+    s += `<div class="res"><span>Получилось?</span><div class="rchips">${[['yes', 'Да'], ['almost', 'Почти'], ['no', 'Пока нет']].map(([k, t]) => `<button class="${r === k ? 'on' : ''}" data-act="stepres" data-v="${k}">${t}</button>`).join('')}</div>${r ? `<p class="note">${RESNOTE[r]}</p>` : ''}</div>`;
+  }
+  return s + '</section>';
+}
+function catRow(r, cur) {
+  const c = r.c;
+  if (r.pack) {
+    const total = N(c.pack), used = packUsed(r.id), lf = Math.max(total - used, 0);
+    return `<button class="cat" data-act="cat" data-id="${r.id}">${ci(c)}<span class="cm">
+      <span class="cl"><span class="cn">${esc(c.name)}</span><span class="cv">осталось ${lf}</span></span>
+      <span class="cb"><span style="width:${total ? Math.min(used / total, 1) * 100 : 0}%;background:${c.color}"></span></span>
+      <span class="cl2"><span class="cs">в этом месяце ${r.n}${c.hint ? ' · ' + esc(c.hint.toLowerCase()) : ''}</span><span class="cof">из ${total}</span></span>
+    </span></button>`;
+  }
+  const over = !r.extra && r.spent > r.lim;
+  const ratio = r.lim > 0 ? r.spent / r.lim : (r.spent > 0 ? 1 : 0);
+  const col = over ? 'var(--bad)' : (!r.extra && cur && ratio >= .85 && ratio < 1) ? 'var(--warn)' : c.color;
+  const sub = [];
+  if (r.extra) {
+    if (c.times) sub.push(timesText(r.n, c.times)); else if (r.n) sub.push(`${r.n} ${plural(r.n, TRAT)}`);
+    if (cur && r.spent > 0 && r.lim > r.spent) sub.push(`если все — ещё ${rub(r.lim - r.spent)}`);
+    if (!sub.length) sub.push('трат не было');
+  } else {
+    sub.push(over ? `сверх плана ${rub(r.spent - r.lim)}` : r.spent >= r.lim ? 'лимит исчерпан' : `осталось ${rub(r.lim - r.spent)}`);
+    if (c.times) sub.push(timesText(r.n, c.times));
+  }
+  const bar = !r.extra || r.lim > 0;
+  return `<button class="cat${bar ? '' : ' nobar'}" data-act="cat" data-id="${r.id}">${ci(c)}<span class="cm">
+    <span class="cl"><span class="cn">${esc(c.name)}</span><span class="cv">${rub(r.spent)}</span></span>
+    ${bar ? `<span class="cb"><span style="width:${Math.min(ratio, 1) * 100}%;background:${col}"></span></span>` : ''}
+    <span class="cl2"><span class="cs${over ? ' bad' : ''}">${sub.join(' · ')}</span>${r.lim > 0 ? `<span class="cof">${r.extra ? 'до' : 'из'} ${rub(r.lim)}</span>` : ''}</span>
+  </span></button>`;
+}
+
+/* ─── экран «Траты» ─── */
+function vList() {
+  const c = calc(view);
+  let h = header('Траты', `${pName(view)} · ${dShort(c.from)} — ${dShort(c.to)}`);
+  h += '<div class="chips">' + [['', 'Все'], ['me', 'Мои'], ['mom', 'Мамина карта'], ['inc', 'Поступления']]
+    .map(([k, t]) => `<button class="chip${filt === k ? ' on' : ''}" data-act="filt" data-f="${k}">${t}</button>`).join('') + '</div>';
+  const txs = c.txs.filter(([, t]) => !filt || kindOf(t) === filt);
+  txs.sort((x, y) => (x[1].date < y[1].date ? 1 : x[1].date > y[1].date ? -1 : N(y[1].ts) - N(x[1].ts)));
+  if (!txs.length) {
+    const msg = c.txs.length ? 'Здесь пока пусто' : view === curPk() ? 'Записей пока нет.<br>Нажмите «+», чтобы добавить первую.' : 'В этом месяце записей не было';
+    return h + `<div class="empty"><div class="ei">${icon('receipt-text')}</div>${msg}</div>`;
+  }
+  const exp = txs.filter(([, t]) => kindOf(t) !== 'inc'), inc = txs.filter(([, t]) => kindOf(t) === 'inc');
+  const sumE = exp.reduce((a, [, t]) => a + N(t.amount), 0), sumI = inc.reduce((a, [, t]) => a + N(t.amount), 0);
+  const bits = [];
+  if (exp.length) bits.push(`${exp.length} ${plural(exp.length, TRAT)} на ${rub(sumE)}`);
+  if (inc.length) bits.push(`поступления +${fmt(sumI)} ₽`);
+  h += `<div class="sumline">${bits.join(' · ')}</div>`;
+  const td = today(), yd = addDays(td, -1);
+  let curD = null, buf = '';
+  const flush = () => { if (buf) { h += `<section class="card list">${buf}</section>`; buf = ''; } };
+  for (const [id, t] of txs) {
+    if (t.date !== curD) {
+      flush(); curD = t.date;
+      const day = txs.filter(([, x]) => x.date === t.date);
+      const dE = day.reduce((a, [, x]) => a + (kindOf(x) !== 'inc' ? N(x.amount) : 0), 0);
+      const dI = day.reduce((a, [, x]) => a + (kindOf(x) === 'inc' ? N(x.amount) : 0), 0);
+      const rel = t.date === td ? 'Сегодня' : t.date === yd ? 'Вчера' : '';
+      h += `<div class="dh"><b>${rel || dLong(t.date)}</b><span>${rel ? dLong(t.date) + ', ' : ''}${WD[parse(t.date).getDay()]}</span><em>${dE ? rub(dE) : '+' + fmt(dI) + ' ₽'}</em></div>`;
+    }
+    buf += txRow(id, t);
+  }
+  flush();
+  return h;
+}
+function amountHtml(t) {
+  const c = S.cats[t.cat], ty = c ? c.type : 'extra';
+  if (ty === 'inc') return `<span class="tv inc">+${fmt(t.amount)} ₽</span>`;
+  if (ty === 'pack' && !N(t.amount)) return '<span class="tv muted">тренировка</span>';
+  return `<span class="tv">${rub(t.amount)}</span>`;
+}
+function txRow(id, t) {
+  const c = S.cats[t.cat], ty = c ? c.type : 'extra';
+  const sub = [ty === 'mom' ? 'мамина карта' : '', t.note, MODE === 'cloud' ? t.by : '', timeOf(t)].filter(Boolean).join(' · ');
+  return `<button class="tx" data-act="tx" data-id="${id}">${ci(c)}<span class="tm"><span class="tn">${esc(c ? c.name : 'Без категории')}</span>${sub ? `<span class="ts">${esc(sub)}</span>` : ''}</span>${amountHtml(t)}</button>`;
+}
+function txRowIn(id, t) {
+  const d = parse(t.date), sub = [MODE === 'cloud' ? t.by : '', timeOf(t)].filter(Boolean).join(' · ');
+  return `<button class="tx" data-act="tx" data-id="${id}"><span class="dbadge"><b>${d.getDate()}</b>${MS[d.getMonth()]}</span><span class="tm"><span class="tn">${esc(t.note || WDF[d.getDay()])}</span>${sub ? `<span class="ts">${esc(sub)}</span>` : ''}</span>${amountHtml(t)}</button>`;
+}
+
+/* ─── экран «План» ─── */
+function vPlan() {
+  const pk = view, c = calc(pk), cats = catsSorted();
+  let h = header('План', `${pName(pk)} · ${dShort(c.from)} — ${dShort(c.to)}`);
+  const incs = cats.filter(([, x]) => x.type === 'inc' && !x.archived);
+  const incSum = id => c.txs.reduce((a, [, t]) => a + (t.cat === id ? N(t.amount) : 0), 0);
+  h += '<div class="gh"><b>Доходы</b></div><section class="card list">' + incs.map(([id, x]) => {
+    const v = x.regular ? incomeOf(pk, id) : incSum(id);
+    if (!x.regular && !v && id === 'i_oth') return '';
+    const sub = x.regular ? (x.hint || 'каждый месяц') : 'по факту — записываю, когда пришло';
+    return `<button class="kv" data-act="${x.regular ? 'editcat' : 'cat'}" data-id="${id}"><span class="k">${ci(x, 'sm')}<span class="kt"><span class="kn">${esc(x.name)}</span><span class="kh">${esc(sub)}</span></span></span><span class="v">${rub(v)}</span>${icon('chevron-right', 'chev')}</button>`;
+  }).join('') + `<div class="kv tot"><span class="k">Всего доходов</span><span class="v">${rub(c.I)}</span></div></section>`;
+
+  const bud = cats.filter(([, x]) => isBudget(x.type) && !x.archived);
+  const lims = {}, sums = {}; let P = 0;
+  GROUPS.forEach(([g]) => { sums[g] = 0; });
+  for (const [id, x] of bud) { lims[id] = x.type === 'pack' ? 0 : limitOf(pk, id); if (x.type === 'plan') { P += lims[id]; sums[x.group] += lims[id]; } }
+  const res = c.I - P, base = Math.max(c.I, P, 1);
+  h += `<section class="card" style="margin-top:12px"><div class="lbl">Как распределён доход</div>
+    <div class="stack">${GROUPS.map(([g]) => `<span style="width:${sums[g] / base * 100}%;background:${GCOL[g]}"></span>`).join('')}${res > 0 ? `<span style="width:${res / base * 100}%;background:var(--good)"></span>` : ''}</div>
+    <div class="leg">${GROUPS.map(([g, n]) => `<span><i style="background:${GCOL[g]}"></i>${n}</span><b>${rub(sums[g])}</b>`).join('')}
+      <span><i style="background:var(--good)"></i>Свободно — запас</span><b class="${res < 0 ? 'bad' : 'good'}">${rub(res)}</b></div>
+  </section>`;
+
+  for (const [g, gname] of GROUPS) {
+    const rs = bud.filter(([, x]) => x.type !== 'extra' && x.group === g);
+    if (!rs.length) continue;
+    h += `<div class="gh"><b><i class="od" style="background:${GCOL[g]}"></i>${gname}</b><span>${rub(sums[g])}</span></div><section class="card list">${rs.map(([id, x]) => planRow(id, x, lims[id])).join('')}</section>`;
+  }
+  const ex = bud.filter(([, x]) => x.type === 'extra');
+  if (ex.length) h += `<div class="gh"><b>Под вопросом</b><span>не входят в план</span></div><section class="card list">${ex.map(([id, x]) => planRow(id, x, lims[id])).join('')}</section>`;
+  const moms = cats.filter(([, x]) => x.type === 'mom' && !x.archived);
+  if (moms.length) h += `<div class="gh"><b>Мамина карта</b><span>что записываю</span></div><section class="card list">${moms.map(([id, x]) => planRow(id, x, null)).join('')}</section>`;
+  h += `<button class="addcat" data-act="newcat">${icon('plus')}Новая категория</button>`;
+
+  const st = stepsSorted(), cs = stepOf(pk);
+  if (st.length) {
+    h += '<div class="gh"><b>Учусь жить на свои</b><span>шаг за шагом</span></div><section class="card list">' + st.map(([, s], i) => {
+      const nx = st[i + 1] && st[i + 1][1].from;
+      const when = nx ? `${dShort(pRange(s.from)[0])} — ${dShort(pRange(pShift(nx, -1))[1])}` : `с ${dLong(pRange(s.from)[0])}`;
+      const r = S.stepres[s.from];
+      const isCur = cs && cs.i === i;
+      const v = r === 'yes' ? '<span class="good">получилось</span>' : r === 'almost' ? 'почти' : r === 'no' ? 'пока нет' : isCur ? 'сейчас' : '';
+      return `<div class="kv${isCur ? ' cur' : ''}"><span class="snum">${i + 1}</span><span class="k"><span class="kt"><span class="kn">${esc(s.t)}</span><span class="kh">${when} · ${esc(s.me)}</span></span></span><span class="v sm">${v}</span></div>`;
+    }).join('') + '</section>';
+  }
+  const arch = cats.filter(([, x]) => x.archived);
+  if (arch.length) h += `<div class="gh"><b>Скрытые</b></div><section class="card list">${arch.map(([id, x]) => planRow(id, x, null)).join('')}</section>`;
+  h += `<p class="note pn">Лимиты и доходы, изменённые здесь, действуют с ${MG[pMonth(pk)]} и дальше — прошлые месяцы не меняются.</p>`;
+  h += `<div class="gh"><b>Настройки</b></div><section class="card list">
+    <button class="kv" data-act="startday"><span class="k">Новый месяц начинается</span><span class="v">${startDay()} числа</span>${icon('chevron-right', 'chev')}</button>
+    ${MODE === 'cloud' ? `<button class="kv" data-act="sync"><span class="k">Общий доступ</span><span class="v" data-sync>${syncText()}</span>${icon('chevron-right', 'chev')}</button>` : ''}
+  </section>`;
+  if (MODE === 'local') h += '<p class="note pn">Синхронизация не настроена — сейчас данные хранятся только на этом устройстве. Как подключить, написано в инструкции.</p>';
+  return h;
+}
+function planRow(id, x, lim) {
+  let v = '';
+  if (x.type === 'pack') v = `пакет · ${N(x.pack)}`;
+  else if (lim !== null) v = x.type === 'extra' ? (lim > 0 ? 'до ' + rub(lim) : '—') : rub(lim);
+  return `<button class="kv" data-act="editcat" data-id="${id}"><span class="k">${ci(x, 'sm')}<span class="kt"><span class="kn">${esc(x.name)}</span>${x.hint ? `<span class="kh">${esc(x.hint)}</span>` : ''}</span></span><span class="v">${v}</span>${icon('chevron-right', 'chev')}</button>`;
+}
+
+/* ─── отрисовка ─── */
+function render() {
+  if (!S || !view || document.body.classList.contains('onb-mode')) return;
+  const y = window.scrollY;
+  app.innerHTML = tab === 'list' ? vList() : tab === 'plan' ? vPlan() : vHome();
+  window.scrollTo(0, y);
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#fab').classList.toggle('hide', tab === 'plan');
+  layers.forEach(L => L.refresh && L.refresh());
+}
+function boot() {
+  if (!view) view = curPk();
+  document.body.classList.remove('onb-mode');
+  render();
+}
+
+/* ─── шторки ─── */
+const layers = [];
+function updBack() {
+  document.documentElement.classList.toggle('locked', layers.length > 0);
+  if (!tgv('6.1')) return;
+  try { if (layers.length) tg.BackButton.show(); else tg.BackButton.hide(); } catch (e) {}
+}
+function sheet(html, mount, o = {}) {
+  const ov = document.createElement('div'); ov.className = 'ov';
+  const el = document.createElement('div'); el.className = 'sheet' + (o.full ? ' full' : '');
+  const pane = document.createElement('div'); pane.className = 'pane'; el.appendChild(pane);
+  document.body.append(ov, el);
+  const L = {el, pane, closed: false};
+  L.draw = () => { pane.innerHTML = (o.full ? '' : '<div class="grab"></div>') + (typeof html === 'function' ? html() : html); if (mount) mount(pane, L); };
+  L.close = () => {
+    if (L.closed) return; L.closed = true;
+    ov.classList.remove('on'); el.classList.remove('on');
+    const i = layers.indexOf(L); if (i >= 0) layers.splice(i, 1);
+    updBack();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    setTimeout(() => { ov.remove(); el.remove(); }, 320);
+    if (o.onClose) o.onClose();
+  };
+  if (o.refresh) L.refresh = () => { if (!L.closed) { const st = pane.scrollTop; L.draw(); pane.scrollTop = st; } };
+  ov.addEventListener('click', () => L.close());
+  el.addEventListener('click', e => { if (e.target.closest('[data-close]')) L.close(); });
+  L.draw();
+  void el.offsetHeight;
+  ov.classList.add('on'); el.classList.add('on');
+  layers.push(L); updBack();
+  if (!o.full) dragToClose(pane, L);
+  return L;
+}
+function dragToClose(pane, L) {
+  let y0 = null, dy = 0, t0 = 0;
+  pane.addEventListener('touchstart', e => {
+    if (pane.scrollTop > 0 || e.target.closest('input,textarea,.icgrid,.sw,.seg')) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
+  }, {passive: true});
+  pane.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 0) { pane.style.transition = 'none'; pane.style.transform = `translateY(${dy}px)`; }
+  }, {passive: true});
+  pane.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    pane.style.transition = '';
+    if (dy > 110 || (dy > 50 && Date.now() - t0 < 250)) L.close(); else pane.style.transform = '';
+    y0 = null;
+  });
+}
+
+/* ─── тренировки из пакета ─── */
+function logVisit(cid, date) {
+  const c = S.cats[cid]; if (!c) return;
+  const id = uid('t');
+  S.tx[id] = {amount: 0, cat: cid, date: date || defDate(), note: '', by: myName(), ts: Date.now()};
+  commit('tx/' + id); haptic('success');
+  toast(`Тренировка отмечена · осталось ${Math.max(N(c.pack) - packUsed(cid), 0)} из ${N(c.pack)}`, {action: 'Отменить', fn: () => { delete S.tx[id]; commit('tx/' + id); }});
+}
+const defDate = () => view === curPk() ? today() : pRange(view)[1];
+
+/* ─── добавление и изменение записи ─── */
+function addFlow(o = {}) {
+  const ed = o.id ? S.tx[o.id] : null;
+  if (o.id && !ed) return;
+  const typeOf = cid => (S.cats[cid] || {}).type;
+  const modeOf = cid => { const t = typeOf(cid); return t === 'mom' ? 'mom' : t === 'inc' ? 'inc' : 'me'; };
+  const d = ed ? {cat: ed.cat, amount: N(ed.amount) ? String(Math.round(N(ed.amount))) : '', note: ed.note || '', date: ed.date}
+    : {cat: o.cat && S.cats[o.cat] ? o.cat : '', amount: '', note: '', date: defDate()};
+  let mode = d.cat ? modeOf(d.cat) : (o.mode || 'me');
+  let step = d.cat ? 2 : 1, picking = false;
+  const onKey = e => {
+    if (step !== 2 || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+    if (/^[0-9]$/.test(e.key)) { press(e.key); e.preventDefault(); }
+    else if (e.key === 'Backspace') { press('del'); e.preventDefault(); }
+    else if (e.key === 'Enter') { save(); e.preventDefault(); }
+  };
+  let press = () => {}, save = () => {};
+  const L = sheet(() => step === 1 ? stepCats() : stepAmt(), (pane, L) => bind(pane, L), {full: true, onClose: () => document.removeEventListener('keydown', onKey)});
+  L.back = () => { if (step === 1 && picking) { step = 2; picking = false; L.draw(); } else L.close(); };
+  document.addEventListener('keydown', onKey);
+
+  function inMode(x) { return mode === 'mom' ? x.type === 'mom' : mode === 'inc' ? x.type === 'inc' && !x.regular : isBudget(x.type); }
+  function stepCats() {
+    const cats = catsSorted().filter(([, x]) => !x.archived && inMode(x));
+    const tile = ([id, x]) => `<button class="ctile${d.cat === id ? ' on' : ''}" data-pick="${id}">${ci(x)}<span class="l">${esc(x.name)}</span></button>`;
+    const title = ed || picking ? 'Категория' : mode === 'inc' ? 'Откуда пришло?' : 'На что потратили?';
+    let h = `<div class="flow"><div class="fhead"><button class="tbtn" data-fb>${picking ? icon('chevron-left') + 'Назад' : 'Отмена'}</button><b>${title}</b><span></span></div>
+      <div class="seg mseg">${[['me', 'Мои деньги'], ['mom', 'Мамина карта'], ['inc', 'Поступление']].map(([k, t]) => `<button data-mode="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="fbody">`;
+    if (mode === 'me') {
+      const rec = recentCats(4).filter(id => S.cats[id] && isBudget(S.cats[id].type));
+      if (rec.length >= 3 && !picking) h += `<div class="fgh">Недавние</div><div class="cgrid">${rec.map(id => tile([id, S.cats[id]])).join('')}</div>`;
+      for (const [g, gname] of GROUPS) {
+        const gs = cats.filter(([, x]) => x.type !== 'extra' && x.group === g);
+        if (gs.length) h += `<div class="fgh">${gname}</div><div class="cgrid">${gs.map(tile).join('')}</div>`;
+      }
+      const ex = cats.filter(([, x]) => x.type === 'extra');
+      if (ex.length) h += `<div class="fgh">Под вопросом</div><div class="cgrid">${ex.map(tile).join('')}</div>`;
+    } else {
+      h += `<p class="fnote">${mode === 'mom' ? 'Трата с маминой карты в ваш бюджет не входит — просто записываю, чтобы видеть.' : 'Деньги, которые пришли сверх обычных доходов. Добавятся к запасу этого месяца.'}</p>`;
+      h += `<div class="cgrid">${cats.map(tile).join('')}</div>`;
+    }
+    return h + '</div></div>';
+  }
+  function stepAmt() {
+    const c = S.cats[d.cat], ty = c ? c.type : '';
+    const badge = ty === 'mom' ? '<span class="mbadge">мамина карта</span>' : ty === 'inc' ? '<span class="mbadge inc">поступление</span>' : '';
+    const ph = ty === 'inc' ? 'Что продалось' : ty === 'mom' ? 'Что именно' : 'Комментарий';
+    const saveLbl = ed ? 'Сохранить' : ty === 'pack' ? 'Отметить тренировку' : ty === 'inc' || ty === 'mom' ? 'Записать' : 'Добавить';
+    const title = ed ? (ty === 'inc' ? 'Поступление' : 'Запись') : ty === 'inc' ? 'Поступление' : 'Новая трата';
+    return `<div class="flow">
+      <div class="fhead"><button class="tbtn" data-close>Отмена</button><b>${title}</b>${ed ? '<button class="tbtn r del" data-del>Удалить</button>' : '<span></span>'}</div>
+      <div class="fbody amtbody">
+        ${badge}
+        <button class="catchip" data-change>${ci(c, 'xs')}<span>${esc(c ? c.name : 'Категория')}</span>${icon('chevron-down')}</button>
+        <div class="amount" data-amt></div>
+        <div class="hintline" data-hint></div>
+        <button class="sugg" data-sugg hidden></button>
+      </div>
+      <div class="fctl">
+        <div class="metarow"><input class="note-in" data-note placeholder="${ph}" maxlength="80" enterkeyhint="done" value="${esc(d.note)}"><label class="datechip">${icon('calendar')}<span data-dl></span><input type="date" data-date value="${d.date}" aria-label="Дата"></label></div>
+        <div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map(k => `<button data-k="${k}"${k === '000' || k === 'del' ? ' class="fn"' : ''} aria-label="${k === 'del' ? 'Стереть' : k}">${k === 'del' ? icon('delete') : k}</button>`).join('')}</div>
+        <button class="btn" data-save>${saveLbl}</button>
+      </div></div>`;
+  }
+  function bind(pane, L) {
+    if (step === 1) {
+      pane.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => { if (mode !== b.dataset.mode) { mode = b.dataset.mode; haptic('select'); L.draw(); } }; });
+      pane.querySelectorAll('[data-pick]').forEach(b => {
+        b.onclick = () => {
+          const id = b.dataset.pick;
+          if (typeOf(id) === 'pack' && !ed) { L.close(); logVisit(id); return; }
+          d.cat = id; haptic('select'); step = 2; picking = false; L.draw();
+        };
+      });
+      pane.querySelector('[data-fb]').onclick = () => L.back();
+      return;
+    }
+    const amtEl = pane.querySelector('[data-amt]'), hintEl = pane.querySelector('[data-hint]'), sugEl = pane.querySelector('[data-sugg]');
+    const dl = pane.querySelector('[data-dl]'), saveBtn = pane.querySelector('[data-save]');
+    const isPack = typeOf(d.cat) === 'pack';
+    const upd = () => {
+      const v = N(d.amount);
+      amtEl.className = 'amount' + (v ? '' : ' zero') + (d.amount.length > 8 ? ' l2' : d.amount.length > 6 ? ' l1' : '');
+      amtEl.innerHTML = `<span class="val">${typeOf(d.cat) === 'inc' && v ? '+' : ''}${v ? fmt(v) : '0'}</span><span class="cur">₽</span>`;
+      const hi = liveHint(d, o.id);
+      hintEl.className = 'hintline' + (hi.cls ? ' ' + hi.cls : '');
+      hintEl.textContent = hi.text;
+      const c = S.cats[d.cat], ty = c ? N(c.typical) : 0;
+      sugEl.hidden = !(ty && v !== ty);
+      sugEl.textContent = `Обычно ${rub(ty)}`;
+      dl.textContent = dateLabel(d.date);
+      saveBtn.disabled = !v && !isPack;
+    };
+    press = k => {
+      if (k === 'del') d.amount = d.amount.slice(0, -1);
+      else if (k === '000') { if (d.amount && d.amount.length <= 6) d.amount += '000'; }
+      else if (d.amount.length < 9) { d.amount = d.amount + k; if (/^0+$/.test(d.amount)) d.amount = ''; }
+      haptic('soft'); upd();
+    };
+    pane.querySelectorAll('[data-k]').forEach(b => {
+      b.onclick = () => press(b.dataset.k);
+      if (b.dataset.k === 'del') {
+        let t = null;
+        const stop = () => clearTimeout(t);
+        b.addEventListener('pointerdown', () => { t = setTimeout(() => { d.amount = ''; haptic('medium'); upd(); }, 500); });
+        b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
+      }
+    });
+    sugEl.onclick = () => { const c = S.cats[d.cat]; d.amount = String(N(c && c.typical)); haptic('select'); upd(); };
+    const note = pane.querySelector('[data-note]');
+    note.oninput = () => { d.note = note.value; };
+    note.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); note.blur(); } };
+    const dt = pane.querySelector('[data-date]');
+    dt.onchange = () => { if (dt.value) d.date = dt.value; upd(); };
+    dt.onclick = () => { try { if (dt.showPicker) dt.showPicker(); } catch (e) {} };
+    pane.querySelector('[data-change]').onclick = () => { step = 1; picking = true; mode = modeOf(d.cat); L.draw(); };
+    const del = pane.querySelector('[data-del]');
+    if (del) del.onclick = () => {
+      if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Точно?'; haptic('warning'); return; }
+      const old = S.tx[o.id];
+      delete S.tx[o.id];
+      L.close(); commit('tx/' + o.id);
+      toast('Запись удалена', {action: 'Вернуть', fn: () => { S.tx[o.id] = old; commit('tx/' + o.id); }});
+    };
+    save = () => {
+      const v = N(d.amount);
+      if (!v && !isPack) { amtEl.classList.remove('shake'); void amtEl.offsetWidth; amtEl.classList.add('shake'); haptic('error'); return; }
+      if (!S.cats[d.cat]) { step = 1; L.draw(); return; }
+      const id = o.id || uid('t'), prev = S.tx[id];
+      S.tx[id] = {amount: v, cat: d.cat, date: d.date, note: d.note.trim(), by: prev ? (prev.by || '') : myName(), ts: prev && prev.ts ? prev.ts : Date.now()};
+      L.close(); commit('tx/' + id);
+      afterSave(id, !!prev);
+    };
+    saveBtn.onclick = save;
+    upd();
+  }
+}
+function recentCats(n) {
+  const out = [];
+  const list = Object.values(S.tx).sort((a, b) => N(b.ts) - N(a.ts));
+  for (const t of list) { if (out.length >= n) break; if (S.cats[t.cat] && !S.cats[t.cat].archived && !out.includes(t.cat)) out.push(t.cat); }
+  return out;
+}
+function liveHint(d, exId) {
+  const c = S.cats[d.cat]; if (!c) return {text: ''};
+  const pk = pkOf(d.date), v = N(d.amount);
+  if (c.type === 'mom') { const m = calcWithout(pk, exId); return {text: `С маминой карты в ${MP[pMonth(pk)]} будет ${rub(m.momT + v)}`}; }
+  if (c.type === 'inc') { const m = calcWithout(pk, exId); return v ? {text: `Запас станет ${rub(m.proj + v)}`, cls: 'good'} : {text: `Сейчас запас ${rub(m.proj)}`}; }
+  if (c.type === 'pack') return {text: `В пакете осталось ${Math.max(N(c.pack) - packUsed(d.cat), 0)} из ${N(c.pack)} — сумму можно не вводить`};
+  const lim = limitOf(pk, d.cat), sp = spentIn(pk, d.cat, exId);
+  if (c.type === 'extra') return {text: lim > 0 ? `Вне плана · будет ${rub(sp + v)} из ${rub(lim)}` : 'Вне плана — уменьшит запас', cls: 'warn'};
+  if (lim <= 0) return {text: 'Этой категории нет в плане месяца', cls: 'warn'};
+  if (!v) return sp > lim ? {text: `Уже сверх плана на ${rub(sp - lim)}`, cls: 'bad'} : {text: `Осталось ${rub(lim - sp)} из ${rub(lim)}`};
+  const after = lim - sp - v;
+  return after >= 0 ? {text: `После этой траты останется ${rub(after)}`, cls: 'good'} : {text: `Будет сверх плана на ${rub(-after)}`, cls: 'bad'};
+}
+function calcWithout(pk, exId) {
+  if (!exId || !S.tx[exId]) return calc(pk);
+  const keep = S.tx[exId]; delete S.tx[exId];
+  try { return calc(pk); } finally { S.tx[exId] = keep; }
+}
+function afterSave(id, edited) {
+  const t = S.tx[id], c = S.cats[t.cat], pk = pkOf(t.date), where = pk !== view ? ` в ${MP[pMonth(pk)]}` : '';
+  if (!c) return;
+  if (c.type === 'inc') { haptic('success'); toast(edited ? 'Сохранено' : `Поступление +${fmt(t.amount)} ₽${where}`); return; }
+  if (c.type === 'mom') { haptic('success'); toast(edited ? 'Сохранено' : `Записано · мамина карта${where}`); return; }
+  if (c.type === 'pack') { haptic('success'); toast(edited ? 'Сохранено' : `Тренировка отмечена · осталось ${Math.max(N(c.pack) - packUsed(t.cat), 0)} из ${N(c.pack)}`); return; }
+  const lim = limitOf(pk, t.cat), sp = spentIn(pk, t.cat);
+  if (c.type === 'plan' && sp > lim) {
+    haptic('warning');
+    toast(lim > 0 ? `${c.name}: сверх плана на ${rub(sp - lim)}` : `${c.name}: этой категории нет в плане месяца`, {bad: true});
+  } else { haptic('success'); toast(edited ? 'Сохранено' : `Добавлено · ${rub(t.amount)}${where}`); }
+}
+
+/* ─── категория: подробно ─── */
+function catDetail(id) {
+  sheet(() => {
+    const x = S.cats[id];
+    if (!x) return '<div class="empty">Категория удалена</div>';
+    const pk = view, [f, t] = pRange(pk), ty = x.type;
+    const list = Object.entries(S.tx).filter(([, tx]) => tx.cat === id && tx.date >= f && tx.date <= t)
+      .sort((a, b) => (a[1].date < b[1].date ? 1 : a[1].date > b[1].date ? -1 : N(b[1].ts) - N(a[1].ts)));
+    const sp = list.reduce((a, [, tx]) => a + N(tx.amount), 0);
+    const kind = {plan: `${GNAME[x.group] || ''} · в плане`, extra: 'под вопросом — не входит в план', pack: 'пакет тренировок', mom: 'мамина карта — не из вашего бюджета', inc: x.regular ? 'доход' : 'поступления по факту'}[ty];
+    let body = '', btns = '', lt = `Траты в ${MP[pMonth(pk)]}`;
+    if (ty === 'pack') {
+      const total = N(x.pack), used = packUsed(id), lf = Math.max(total - used, 0);
+      body = `<div class="cd"><span class="big2">${lf}</span><span class="of">из ${total} осталось</span></div>
+        <div class="pdots">${Array.from({length: total}, (_, i) => `<i class="${i < used ? 'on' : ''}" style="${i < used ? `background:${x.color}` : ''}"></i>`).join('')}</div>
+        <div class="meta"><span>с ${dLong(x.packFrom || pRange(pk)[0])}</span><span>в этом месяце ${list.length}</span></div>`;
+      btns = `<button class="btn" data-a="add">${icon('check')}Отметить тренировку</button>`;
+      lt = `Тренировки в ${MP[pMonth(pk)]}`;
+    } else if (ty === 'mom' || ty === 'inc') {
+      body = `<div class="cd"><span class="big2${ty === 'inc' ? ' good' : ''}">${ty === 'inc' ? '+' + fmt(sp) + ' ₽' : rub(sp)}</span><span class="of">в ${MP[pMonth(pk)]}</span></div>`;
+      btns = `<button class="btn" data-a="add">${icon('plus')}${ty === 'inc' ? 'Поступление' : 'Записать'}</button>`;
+      if (ty === 'inc') lt = `Поступления в ${MP[pMonth(pk)]}`;
+    } else {
+      const lim = limitOf(pk, id), extra = ty === 'extra', over = !extra && sp > lim;
+      const ratio = lim > 0 ? Math.min(sp / lim, 1) : (sp > 0 ? 1 : 0);
+      const meta = [];
+      if (extra) meta.push(lim > 0 ? (sp < lim ? `если все — ещё ${rub(lim - sp)}` : 'всё состоялось') : 'не входит в план — уменьшает запас');
+      else if (over) meta.push(`<b class="bad">сверх плана на ${rub(sp - lim)}</b>`);
+      else if (lim > 0) meta.push(sp >= lim ? 'лимит исчерпан' : `осталось <b>${rub(lim - sp)}</b>`);
+      else meta.push('нет в плане этого месяца');
+      body = `<div class="cd"><span class="big2${over ? ' bad' : ''}">${rub(sp)}</span>${lim > 0 ? `<span class="of">${extra ? 'до' : 'из'} ${rub(lim)}</span>` : ''}</div>
+        ${lim > 0 || sp > 0 ? `<div class="track"><span style="width:${ratio * 100}%;background:${over ? 'var(--bad)' : x.color}"></span></div>` : ''}
+        <div class="meta"><span>${meta.join(' · ')}</span><span>${timesText(list.length, x.times)}</span></div>`;
+      btns = `<button class="btn" data-a="add">${icon('plus')}Трата</button>`;
+    }
+    return `<div class="sh-head">${ci(x, 'lg')}<div><h3>${esc(x.name)}</h3><div class="muted">${kind}</div></div></div>
+      ${x.hint ? `<p class="note">${esc(x.hint)}</p>` : ''}
+      ${body}
+      <div class="btns">${btns}<button class="btn ghost" data-a="edit">Изменить</button></div>
+      <div class="gh sm"><b>${lt}</b></div>
+      ${list.length ? `<div class="list flat">${list.map(([tid, tx]) => txRowIn(tid, tx)).join('')}</div>` : '<p class="note">Пока ничего</p>'}`;
+  }, (pane) => {
+    const x = S.cats[id];
+    const a = pane.querySelector('[data-a=add]'); if (a) a.onclick = () => { if (x && x.type === 'pack') logVisit(id); else addFlow({cat: id}); };
+    const e = pane.querySelector('[data-a=edit]'); if (e) e.onclick = () => catEdit(id);
+    pane.querySelectorAll('[data-act=tx]').forEach(b => { b.onclick = () => addFlow({id: b.dataset.id}); });
+  }, {refresh: true});
+}
+
+/* ─── категория: настройка ─── */
+function catEdit(id) {
+  const isNew = !id || !S.cats[id];
+  const src = isNew ? {name: '', type: 'plan', group: 'limits', color: PALETTE[Object.keys(S.cats).length % PALETTE.length], icon: 'shapes', typical: 0, times: 0, hint: ''} : S.cats[id];
+  const f = Object.assign({}, src);
+  const lim0 = !isNew && (f.type === 'plan' || f.type === 'extra') ? limitOf(view, id) : 0;
+  const inc0 = !isNew && f.type === 'inc' && f.regular ? incomeOf(view, id) : 0;
+  const typeOpts = isNew ? [['plan', 'В плане'], ['extra', 'Под вопросом'], ['mom', 'Мамина карта']] : (f.type === 'plan' || f.type === 'extra') ? [['plan', 'В плане'], ['extra', 'Под вопросом']] : null;
+  const th = () => ({plan: 'Входит в план месяца — видно, укладываетесь ли вы в лимит.', extra: 'Не входит в план: траты сразу уменьшают запас. Сумма здесь — максимум, если всё понадобится.', mom: 'Траты с маминой карты: в бюджет не входят, просто записываются.'}[f.type] || '');
+  const show = (types) => types.split(' ').includes(f.type) ? '' : ' hidden';
+  const title = isNew ? 'Новая категория' : f.type === 'inc' ? 'Доход' : f.type === 'pack' ? 'Пакет тренировок' : 'Категория';
+  sheet(`<div class="sh-head"><span data-prev>${ci(f, 'lg')}</span><h3>${title}</h3></div>
+    <div class="f"><label>Название</label><input data-f="name" value="${esc(f.name)}" placeholder="Например, такси" maxlength="40"></div>
+    ${typeOpts ? `<div class="f"><label>Тип</label><div class="seg" data-seg="type">${typeOpts.map(([k, t]) => `<button data-v="${k}" class="${f.type === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="fh" data-th>${th()}</div></div>` : ''}
+    <div class="f" data-show="plan extra pack"${show('plan extra pack')}><label>Раздел</label><div class="seg" data-seg="group">${GROUPS.map(([k, , s]) => `<button data-v="${k}" class="${f.group === k ? 'on' : ''}">${s}</button>`).join('')}</div></div>
+    <div class="f" data-show="plan extra"${show('plan extra')}><label data-ll>${f.type === 'extra' ? 'Максимум за месяц' : 'Лимит на месяц'}, ₽</label><input data-f="lim" inputmode="numeric" value="${lim0 || ''}" placeholder="0"></div>
+    <div class="f2" data-show="plan extra"${show('plan extra')}><div class="f"><label>Обычная сумма, ₽</label><input data-f="typical" inputmode="numeric" value="${N(f.typical) || ''}" placeholder="—"></div>
+      <div class="f"><label>Раз в месяц</label><input data-f="times" inputmode="numeric" value="${N(f.times) || ''}" placeholder="—"></div></div>
+    <div class="f2" data-show="pack"${show('pack')}><div class="f"><label>Тренировок в пакете</label><input data-f="pack" inputmode="numeric" value="${N(f.pack) || ''}" placeholder="0"></div>
+      <div class="f"><label>Пакет с даты</label><input data-f="packFrom" type="date" value="${esc(f.packFrom || today())}"></div></div>
+    ${f.type === 'inc' && f.regular ? `<div class="f"><label>Сумма в месяц, ₽</label><input data-f="inc" class="bignum" inputmode="numeric" value="${inc0 || ''}" placeholder="0"></div>` : ''}
+    <div class="f"><label>Заметка</label><input data-f="hint" value="${esc(f.hint)}" placeholder="Необязательно" maxlength="90"></div>
+    <div class="f"><label>Значок</label><div class="icgrid">${CAT_ICONS.map(n => `<button data-ic="${n}" class="${f.icon === n ? 'on' : ''}" aria-label="${n}">${icon(n)}</button>`).join('')}</div></div>
+    <div class="f"><label>Цвет</label><div class="sw">${PALETTE.map(col => `<button data-col="${col}" class="${f.color === col ? 'on' : ''}" style="background:${col}" aria-label="Цвет"></button>`).join('')}</div></div>
+    ${(f.type === 'plan' || f.type === 'extra' || f.type === 'inc' && f.regular) ? `<p class="note">Сумма меняется с ${MG[pMonth(view)]} и дальше.</p>` : ''}
+    <div class="btns">${isNew ? '' : `<button class="btn dz" data-del>${f.archived ? 'Вернуть' : 'Удалить'}</button>`}<button class="btn" data-save>Сохранить</button></div>`,
+  (pane, L) => {
+    const inp = k => pane.querySelector(`[data-f=${k}]`);
+    const val = k => (inp(k) ? inp(k).value : '');
+    const num = k => Math.max(0, Math.round(N(val(k).replace(/[^\d.,]/g, '').replace(',', '.'))));
+    const prev = () => { pane.querySelector('[data-prev]').innerHTML = ci(f, 'lg'); };
+    pane.querySelectorAll('[data-seg]').forEach(sg => sg.querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+        f[sg.dataset.seg] = b.dataset.v;
+        if (sg.dataset.seg === 'type') {
+          const thEl = pane.querySelector('[data-th]'); if (thEl) thEl.textContent = th();
+          const ll = pane.querySelector('[data-ll]'); if (ll) ll.textContent = (f.type === 'extra' ? 'Максимум за месяц' : 'Лимит на месяц') + ', ₽';
+          pane.querySelectorAll('[data-show]').forEach(el => { el.hidden = !el.dataset.show.split(' ').includes(f.type); });
+        }
+      };
+    }));
+    pane.querySelectorAll('[data-ic]').forEach(b => { b.onclick = () => { pane.querySelectorAll('[data-ic]').forEach(x => x.classList.toggle('on', x === b)); f.icon = b.dataset.ic; prev(); }; });
+    pane.querySelectorAll('[data-col]').forEach(b => { b.onclick = () => { pane.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); f.color = b.dataset.col; prev(); }; });
+    pane.querySelector('[data-save]').onclick = () => {
+      const name = val('name').trim();
+      if (!name) { toast('Впишите название'); return; }
+      const cid = isNew ? uid(f.type === 'mom' ? 'm' : 'c') : id;
+      const order = isNew ? Math.max(0, ...Object.values(S.cats).map(c => N(c.order))) + 1 : N(src.order);
+      const cat = {name, type: f.type, group: isBudget(f.type) ? (GNAME[f.group] ? f.group : 'limits') : '', color: f.color, icon: f.icon, order, hint: val('hint').trim(), typical: 0, times: 0};
+      if (f.type === 'plan' || f.type === 'extra') { cat.typical = num('typical'); cat.times = num('times'); }
+      if (f.type === 'pack') { cat.pack = num('pack'); cat.packFrom = val('packFrom') || today(); }
+      if (f.type === 'inc') cat.regular = !!src.regular;
+      if (src.archived) cat.archived = true;
+      S.cats[cid] = cat;
+      const paths = ['cats/' + cid];
+      if (f.type === 'plan' || f.type === 'extra') { const lim = num('lim'); if (isNew || lim !== limitOf(view, cid)) { setPath(S, `plan/${view}/lim/${cid}`, lim); paths.push(`plan/${view}/lim/${cid}`); } }
+      if (f.type === 'inc' && f.regular) { const v = num('inc'); if (v !== incomeOf(view, cid)) { setPath(S, `plan/${view}/inc/${cid}`, v); paths.push(`plan/${view}/inc/${cid}`); } }
+      L.close(); commit(...paths); toast(isNew ? 'Категория добавлена' : 'Сохранено');
+    };
+    const del = pane.querySelector('[data-del]');
+    if (del) del.onclick = () => {
+      if (f.archived) { delete S.cats[id].archived; L.close(); commit('cats/' + id); toast('Категория снова видна'); return; }
+      if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Точно?'; haptic('warning'); return; }
+      L.close(); layers.slice().forEach(x => { if (x.refresh) x.close(); });
+      const used = Object.values(S.tx).some(t => t.cat === id);
+      if (used || src.type === 'inc' || src.type === 'pack') { S.cats[id].archived = true; commit('cats/' + id); toast(used ? 'Категория скрыта — записи сохранены' : 'Категория скрыта'); }
+      else { delete S.cats[id]; commit('cats/' + id); toast('Категория удалена'); }
+    };
+  });
+}
+
+/* ─── числа и общий доступ ─── */
+function numEdit(title, value, note, min, max, cb) {
+  sheet(`<h3 class="sh-t">${title}</h3><div class="f"><input class="bignum" data-n inputmode="numeric" value="${value}"></div>${note ? `<p class="note">${note}</p>` : ''}<div class="btns"><button class="btn" data-save>Сохранить</button></div>`, (pane, L) => {
+    const inp = pane.querySelector('[data-n]');
+    const ok = () => { const v = Math.min(max, Math.max(min, Math.round(N(inp.value.replace(/[^\d]/g, ''))))); L.close(); cb(v); };
+    pane.querySelector('[data-save]').onclick = ok;
+    inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
+  });
+}
+function syncSheet() {
+  sheet(() => `<h3 class="sh-t">Общий доступ</h3>
+    <p class="note">Код бюджета. В Telegram на ваших устройствах он подтянется сам. Он понадобится, чтобы открыть бюджет в приложении на экране «Домой» или с другого аккаунта.</p>
+    <div class="code">${esc(code)}</div>
+    <div class="btns">${tgv('6.1') ? `<button class="btn" data-share>${icon('send')}Отправить</button>` : ''}<button class="btn ghost" data-copy>${icon('copy')}Скопировать</button></div>
+    <div class="kv" style="margin-top:14px"><span class="k">Состояние</span><span class="v" data-sync>${syncText()}</span></div>
+    <button class="tdanger" data-leave>Подключить другой бюджет</button>`, (pane) => {
+    pane.querySelector('[data-copy]').onclick = async () => { toast(await copyText(code) ? 'Код скопирован' : 'Не получилось — выделите код и скопируйте'); };
+    const sh = pane.querySelector('[data-share]'); if (sh) sh.onclick = () => shareCode();
+    const lv = pane.querySelector('[data-leave]');
+    lv.onclick = () => {
+      if (!lv.dataset.sure) { lv.dataset.sure = '1'; lv.textContent = 'Точно? Нажмите ещё раз'; return; }
+      LS.del('nb2.code');
+      if (tgv('6.9')) { try { tg.CloudStorage.removeItem('nb2code', () => location.reload()); } catch (e) { location.reload(); } setTimeout(() => location.reload(), 1200); }
+      else location.reload();
+    };
+  });
+}
+function shareCode() {
+  const text = `Код бюджета: ${code}\nОткрой бота, нажми «У меня есть код» и введи его.`;
+  try { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(code) + '&text=' + encodeURIComponent(text)); }
+  catch (e) { copyText(code).then(ok => toast(ok ? 'Код скопирован' : 'Скопируйте код вручную')); }
+}
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = s; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove(); return ok;
+  }
+}
+
+/* ─── первый запуск: код бюджета ─── */
+function genCode() {
+  const al = 'abcdefghjkmnpqrstuvwxyz23456789', a = new Uint32Array(12);
+  (window.crypto || window.msCrypto).getRandomValues(a);
+  const s = Array.from(a, x => al[x % al.length]).join('');
+  return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
+}
+const cleanCode = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9а-яё_-]/g, '');
+function setCode(c) {
+  code = c; LS.set('nb2.code', c);
+  if (tgv('6.9')) { try { tg.CloudStorage.setItem('nb2code', c, () => {}); } catch (e) {} }
+}
+function onboarding(stage, arg) {
+  document.body.classList.add('onb-mode');
+  if (!stage || stage === 'start') {
+    app.innerHTML = inTg
+      ? `<div class="onb fade"><div class="oi">${icon('sprout')}</div><h1>Мой бюджет</h1>
+      <p>Траты, доходы и мамина карта — в одном месте и на всех ваших телефонах. Чтобы связать устройства, у бюджета есть код: создайте его здесь. На втором телефоне с вашим аккаунтом Telegram он подтянется сам.</p>
+      <button class="btn" data-o="new">Создать бюджет</button><button class="btn ghost" data-o="join">У меня есть код</button></div>`
+      : `<div class="onb fade"><div class="oi">${icon('sprout')}</div><h1>Мой бюджет</h1>
+      <p>Если вы уже ведёте бюджет в Telegram, подключитесь к нему по коду — он есть в боте: «План» → «Общий доступ». Вводится один раз, дальше траты будут общими.</p>
+      <button class="btn" data-o="join">У меня есть код</button><button class="btn ghost" data-o="new">Создать новый бюджет</button></div>`;
+    $('[data-o=new]', app).onclick = () => onboarding('created', genCode());
+    $('[data-o=join]', app).onclick = () => onboarding('join');
+  } else if (stage === 'created') {
+    setCode(arg);
+    fetch(`${FB}/budgets/${encodeURIComponent(arg)}.json`, {method: 'PUT', body: JSON.stringify(seed())}).catch(() => {});
+    app.innerHTML = `<div class="onb fade"><div class="oi">${icon('piggy-bank')}</div><h1>Код вашего бюджета</h1>
+      <p>Сохраните его. Если бюджет будет открывать кто-то ещё — например, с другого аккаунта, — пусть нажмёт «У меня есть код» и введёт его. Код всегда можно найти в «Плане».</p>
+      <div class="code">${arg}</div>
+      <div class="btns" style="margin:0 0 10px">${tgv('6.1') ? `<button class="btn ghost" data-o="share">${icon('send')}Отправить</button>` : ''}<button class="btn ghost" data-o="copy">${icon('copy')}Скопировать</button></div>
+      <button class="btn" data-o="go">Начать</button></div>`;
+    $('[data-o=copy]', app).onclick = async () => toast(await copyText(arg) ? 'Код скопирован' : 'Выделите код и скопируйте');
+    const sh = $('[data-o=share]', app); if (sh) sh.onclick = () => shareCode();
+    $('[data-o=go]', app).onclick = () => startCloud();
+  } else if (stage === 'join') {
+    app.innerHTML = `<div class="onb fade"><div class="oi">${icon('users')}</div><h1>Введите код</h1>
+      <p>Код есть в боте или на другом телефоне: «План» → «Общий доступ».</p>
+      <div class="f"><input data-o="code" placeholder="abcd-efgh-jkmn" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+      <div class="err" data-o="err" hidden></div>
+      <button class="btn" data-o="ok">Подключиться</button><button class="btn ghost" data-o="back">Назад</button></div>`;
+    const inp = $('[data-o=code]', app), err = $('[data-o=err]', app), ok = $('[data-o=ok]', app);
+    const fail = t => { err.hidden = false; err.textContent = t; ok.disabled = false; ok.textContent = 'Подключиться'; haptic('error'); };
+    const go = async () => {
+      const c = cleanCode(inp.value);
+      if (c.length < 6) return fail('Код слишком короткий — проверьте, что ввели его полностью.');
+      ok.disabled = true; ok.textContent = 'Проверяю…'; err.hidden = true;
+      try {
+        const r = await fetch(`${FB}/budgets/${encodeURIComponent(c)}/settings.json`);
+        if (r.status === 401 || r.status === 403) return fail('Нет доступа к базе. Проверьте правила в Firebase — см. инструкцию.');
+        if (!r.ok) throw new Error();
+        const data = await r.json();
+        if (!data) return fail('Бюджета с таким кодом нет. Проверьте код — он выглядит так: abcd-efgh-jkmn.');
+        setCode(c); haptic('success'); startCloud();
+      } catch (e) { fail('Не получилось связаться с базой. Проверьте интернет и попробуйте ещё раз.'); }
+    };
+    ok.onclick = go;
+    inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    $('[data-o=back]', app).onclick = () => onboarding('start');
+  }
+}
+function startCloud() {
+  document.body.classList.remove('onb-mode');
+  app.innerHTML = '<div class="loading">Загружаю…</div>';
+  Cloud.start();
+}
+
+/* ─── мелочи ─── */
+let toastT = null;
+function toast(text, o = {}) {
+  const el = $('#toast');
+  el.className = 'toast' + (o.bad ? ' alarm' : '');
+  el.innerHTML = `<span>${esc(text)}</span>${o.action ? `<button>${esc(o.action)}</button>` : ''}`;
+  if (o.action) el.querySelector('button').onclick = () => { el.classList.remove('on'); if (o.fn) o.fn(); };
+  void el.offsetHeight; el.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), o.action ? 4500 : 2600);
+}
+function haptic(kind) {
+  if (!tgv('6.1')) return;
+  try {
+    const h = tg.HapticFeedback;
+    if (kind === 'success' || kind === 'warning' || kind === 'error') h.notificationOccurred(kind);
+    else if (kind === 'select') h.selectionChanged();
+    else h.impactOccurred(kind || 'light');
+  } catch (e) {}
+}
+function applyTheme() {
+  const forced = document.documentElement.getAttribute('data-theme');
+  isDark = inTg && tg.colorScheme ? tg.colorScheme === 'dark' : forced === 'dark' ? true : forced === 'light' ? false : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dark', isDark);
+  const bg = isDark ? '#121110' : '#F4F1EA';
+  const m = $('meta[name=theme-color]'); if (m) m.content = bg;
+  if (tgv('6.9')) { try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {} }
+  if (tgv('7.10')) { try { tg.setBottomBarColor(bg); } catch (e) {} }
+  render();
+}
+
+/* ─── события ─── */
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || !S) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  if (a === 'prev') { if (view > minPk()) { view = pShift(view, -1); haptic('select'); render(); } }
+  else if (a === 'next') { if (view < curPk()) { view = pShift(view, 1); haptic('select'); render(); } }
+  else if (a === 'cat') catDetail(id);
+  else if (a === 'tx') addFlow({id});
+  else if (a === 'filt') { filt = el.dataset.f; haptic('select'); render(); }
+  else if (a === 'editcat') catEdit(id);
+  else if (a === 'newcat') catEdit();
+  else if (a === 'addmom') addFlow({mode: 'mom'});
+  else if (a === 'toplan') { tab = 'plan'; LS.set('nb2.tab', tab); window.scrollTo(0, 0); render(); }
+  else if (a === 'stepres') { const v = el.dataset.v; S.stepres[view] = S.stepres[view] === v ? null : v; if (!S.stepres[view]) delete S.stepres[view]; haptic('select'); commit('stepres/' + view); }
+  else if (a === 'startday') numEdit('Новый месяц начинается', startDay(), 'Число от 1 до 28. Например, 10 — если месяц считается с 10-го по 9-е.', 1, 28, v => { S.settings.startDay = v; view = curPk(); commit('settings/startDay'); });
+  else if (a === 'sync') syncSheet();
+});
+$$('#tabs button').forEach(b => {
+  b.querySelector('[data-ic]').outerHTML = icon(b.querySelector('[data-ic]').dataset.ic);
+  b.onclick = () => {
+    if (tab === b.dataset.tab) { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
+    tab = b.dataset.tab; LS.set('nb2.tab', tab); window.scrollTo(0, 0); haptic('select'); render();
+  };
+});
+$('#fab').innerHTML = icon('plus');
+$('#fab').onclick = () => { if (S) addFlow({}); };
+
+/* ─── запуск ─── */
+if (inTg) {
+  try { tg.ready(); tg.expand(); } catch (e) {}
+  if (tgv('7.7')) { try { tg.disableVerticalSwipes(); } catch (e) {} }
+  try { tg.onEvent('themeChanged', applyTheme); } catch (e) {}
+  if (tgv('6.1')) { try { tg.BackButton.onClick(() => { const L = layers[layers.length - 1]; if (L) (L.back || L.close)(); }); } catch (e) {} }
+}
+if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!inTg) applyTheme(); }); } catch (e) {} }
+try { new MutationObserver(() => { if (!inTg) applyTheme(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']}); } catch (e) {}
+if (!inTg && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+applyTheme();
+if (MODE === 'local') Local.start();
+else {
+  code = LS.get('nb2.code');
+  if (code) startCloud();
+  else if (tgv('6.9')) {
+    let done = false;
+    const fin = v => { if (done) return; done = true; if (v) { setCode(v); startCloud(); } else onboarding('start'); };
+    try { tg.CloudStorage.getItem('nb2code', (err, v) => fin(!err && v ? v : null)); } catch (e) { fin(null); }
+    setTimeout(() => fin(null), 2500);
+  } else onboarding('start');
+}
+})();
+</script>
+</body>
+</html>
