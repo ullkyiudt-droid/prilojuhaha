@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#F4F1EA">
 <title>Мой бюджет</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Мой бюджет">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>
 /* ─────────────────────────  НАСТРОЙКА  ─────────────────────────
    Вставьте адрес своей базы Firebase Realtime Database, например:
@@ -1322,7 +1328,7 @@ function numEdit(title, value, note, min, max, cb) {
 }
 function syncSheet() {
   sheet(() => `<h3 class="sh-t">Общий доступ</h3>
-    <p class="note">Код бюджета. На втором телефоне с вашим аккаунтом Telegram он подтянется сам. Если бюджет будет открывать кто-то ещё, пусть введёт этот код у себя.</p>
+    <p class="note">Код бюджета. В Telegram на ваших устройствах он подтянется сам. Он понадобится, чтобы открыть бюджет в приложении на экране «Домой» или с другого аккаунта.</p>
     <div class="code">${esc(code)}</div>
     <div class="btns">${tgv('6.1') ? `<button class="btn" data-share>${icon('send')}Отправить</button>` : ''}<button class="btn ghost" data-copy>${icon('copy')}Скопировать</button></div>
     <div class="kv" style="margin-top:14px"><span class="k">Состояние</span><span class="v" data-sync>${syncText()}</span></div>
@@ -1365,9 +1371,13 @@ function setCode(c) {
 function onboarding(stage, arg) {
   document.body.classList.add('onb-mode');
   if (!stage || stage === 'start') {
-    app.innerHTML = `<div class="onb fade"><div class="oi">${icon('sprout')}</div><h1>Мой бюджет</h1>
+    app.innerHTML = inTg
+      ? `<div class="onb fade"><div class="oi">${icon('sprout')}</div><h1>Мой бюджет</h1>
       <p>Траты, доходы и мамина карта — в одном месте и на всех ваших телефонах. Чтобы связать устройства, у бюджета есть код: создайте его здесь. На втором телефоне с вашим аккаунтом Telegram он подтянется сам.</p>
-      <button class="btn" data-o="new">Создать бюджет</button><button class="btn ghost" data-o="join">У меня есть код</button></div>`;
+      <button class="btn" data-o="new">Создать бюджет</button><button class="btn ghost" data-o="join">У меня есть код</button></div>`
+      : `<div class="onb fade"><div class="oi">${icon('sprout')}</div><h1>Мой бюджет</h1>
+      <p>Если вы уже ведёте бюджет в Telegram, подключитесь к нему по коду — он есть в боте: «План» → «Общий доступ». Вводится один раз, дальше траты будут общими.</p>
+      <button class="btn" data-o="join">У меня есть код</button><button class="btn ghost" data-o="new">Создать новый бюджет</button></div>`;
     $('[data-o=new]', app).onclick = () => onboarding('created', genCode());
     $('[data-o=join]', app).onclick = () => onboarding('join');
   } else if (stage === 'created') {
@@ -1383,7 +1393,7 @@ function onboarding(stage, arg) {
     $('[data-o=go]', app).onclick = () => startCloud();
   } else if (stage === 'join') {
     app.innerHTML = `<div class="onb fade"><div class="oi">${icon('users')}</div><h1>Введите код</h1>
-      <p>Код показан в приложении на первом телефоне: «План» → «Общий доступ».</p>
+      <p>Код есть в боте или на другом телефоне: «План» → «Общий доступ».</p>
       <div class="f"><input data-o="code" placeholder="abcd-efgh-jkmn" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
       <div class="err" data-o="err" hidden></div>
       <button class="btn" data-o="ok">Подключиться</button><button class="btn ghost" data-o="back">Назад</button></div>`;
@@ -1479,6 +1489,7 @@ if (inTg) {
 }
 if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!inTg) applyTheme(); }); } catch (e) {} }
 try { new MutationObserver(() => { if (!inTg) applyTheme(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']}); } catch (e) {}
+if (!inTg && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 applyTheme();
 if (MODE === 'local') Local.start();
 else {
