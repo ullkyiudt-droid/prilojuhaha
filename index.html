@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#F4F1EA">
 <title>Мой бюджет</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Мой бюджет">
@@ -307,6 +307,32 @@ html.locked,html.locked body{overflow:hidden}
 .kv.cur .snum{background:var(--ink);color:var(--bg)}
 .kv .v.sm{font-size:13px;color:var(--muted);font-weight:500}
 [hidden]{display:none!important}
+.cb{display:flex}
+.chipsel{display:flex;flex-wrap:wrap;gap:6px}
+.chipsel button{padding:8px 12px;border-radius:10px;background:var(--soft);font-size:13.5px;color:var(--ink2);font-weight:500}
+.chipsel button.on{background:var(--ink);color:var(--bg)}
+.stchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px;max-width:360px}
+.stchips button{padding:7px 11px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--ink2);font-weight:500}
+.stchips button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tv.strike{color:var(--muted);text-decoration:line-through;font-weight:500}
+.ostats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 10px}
+.ostats div{background:var(--bg);border-radius:12px;padding:9px 10px}
+.ostats span{display:block;font-size:12px;color:var(--muted)}
+.ostats b{display:block;font-weight:600;font-size:14.5px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mbadge.p{background:var(--soft);color:var(--ink2)}
+.switchrow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:2px 2px 14px}
+.switchrow small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.toggle{width:48px;height:29px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.toggle.on{background:var(--good)}
+.toggle.on::after{transform:translateX(19px)}
+.mseg button{font-size:13.5px}
+.btns .btn.ghost[data-a=edit]{flex:0 0 auto;width:auto;padding-inline:22px}
+.amtbody{align-items:stretch;justify-content:flex-start}
+.amtin{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.cs3{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+
+
 .btns .btn.ghost[data-a=edit]{flex:0 0 auto;padding-inline:22px}
 
 </style>
@@ -318,6 +344,7 @@ html.locked,html.locked body{overflow:hidden}
   <button data-tab="home"><span data-ic="chart-pie"></span>Обзор</button>
   <button data-tab="list"><span data-ic="receipt-text"></span>Траты</button>
   <button data-tab="plan"><span data-ic="target"></span>План</button>
+  <button data-tab="petya"><span data-ic="user"></span>Петя</button>
 </div></nav>
 <div class="toast" id="toast" role="status"></div>
 
@@ -328,7 +355,7 @@ const CFG = window.BUDGET_CONFIG || {};
 const tg = (window.Telegram && window.Telegram.WebApp) || null;
 const inTg = !!(tg && tg.initData);
 const tgv = v => { try { return inTg && !!tg.isVersionAtLeast(v); } catch (e) { return false; } };
-const ICONS = {"baby": "<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/><path d=\"M15 12h.01\"/><path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/><path d=\"M9 12h.01\"/>", "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "bone": "<path d=\"M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z\"/>", "book-open": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>", "brain": "<path d=\"M12 18V5\"/><path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\"/><path d=\"M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294\"/><path d=\"M17.996 5.125a4 4 0 0 1 2.526 5.77\"/><path d=\"M18 18a4 4 0 0 0 2-7.465\"/><path d=\"M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517\"/><path d=\"M6 18a4 4 0 0 1-2-7.465\"/><path d=\"M6.004 5.125a4 4 0 0 0-2.526 5.77\"/>", "briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>", "bus": "<path d=\"M8 6v6\"/><path d=\"M15 6v6\"/><path d=\"M2 12h19.6\"/><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/>", "cake": "<path d=\"M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8\"/><path d=\"M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1\"/><path d=\"M2 21h20\"/><path d=\"M7 8v3\"/><path d=\"M12 8v3\"/><path d=\"M17 8v3\"/><path d=\"M7 4h.01\"/><path d=\"M12 4h.01\"/><path d=\"M17 4h.01\"/>", "calendar": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/>", "car": "<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>", "car-taxi-front": "<path d=\"M10 2h4\"/><path d=\"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8\"/><path d=\"M7 14h.01\"/><path d=\"M17 14h.01\"/><rect width=\"18\" height=\"8\" x=\"3\" y=\"10\" rx=\"2\"/><path d=\"M5 18v2\"/><path d=\"M19 18v2\"/>", "chart-pie": "<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "cloud-off": "<path d=\"M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057\"/><path d=\"M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78\"/><path d=\"m2 2 20 20\"/>", "coffee": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "credit-card": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/><path d=\"M6 14h2\"/>", "delete": "<path d=\"M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z\"/><path d=\"m12 9 6 6\"/><path d=\"m18 9-6 6\"/>", "droplets": "<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05\"/><path d=\"M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\"/>", "dumbbell": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\"/><path d=\"m2.5 21.5 1.4-1.4\"/><path d=\"m20.1 3.9 1.4-1.4\"/><path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\"/><path d=\"m9.6 14.4 4.8-4.8\"/>", "flower-2": "<path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 10v12\"/><path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5\"/><path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5\"/>", "gift": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>", "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>", "hand": "<path d=\"M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"/><path d=\"M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2\"/><path d=\"M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8\"/><path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>", "hand-heart": "<path d=\"M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\"/><path d=\"m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95\"/><path d=\"m2 15 6 6\"/><path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91\"/>", "heart-pulse": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/><path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>", "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "landmark": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>", "languages": "<path d=\"m5 8 6 6\"/><path d=\"m4 14 6-6 2-3\"/><path d=\"M2 5h12\"/><path d=\"M7 2h1\"/><path d=\"m22 22-5-10-5 10\"/><path d=\"M14 18h6\"/>", "leaf": "<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\"/><path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\"/>", "mic-vocal": "<path d=\"m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12\"/><path d=\"M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5\"/><circle cx=\"16\" cy=\"7\" r=\"5\"/>", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/><circle cx=\"6\" cy=\"19\" r=\"3\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "palette": "<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "party-popper": "<path d=\"M10 2.015a3 3 0 0 1 .836 3.216\"/><path d=\"M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2\"/><path d=\"M15 2h.01\"/><path d=\"M21 16h.01\"/><path d=\"M22 11.764a3 3 0 0 0-4.246.247\"/><path d=\"M22 7h.01\"/><path d=\"M3.828 15.828 8.13 20.13\"/><path d=\"m5.46 11.462 7.001 7\"/><path d=\"M6 3h.01\"/><path d=\"M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z\"/>", "paw-print": "<circle cx=\"11\" cy=\"4\" r=\"2\"/><circle cx=\"18\" cy=\"8\" r=\"2\"/><circle cx=\"20\" cy=\"16\" r=\"2\"/><path d=\"M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z\"/>", "piggy-bank": "<path d=\"M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z\"/><path d=\"M16 10h.01\"/><path d=\"M2 8v1a2 2 0 0 0 2 2h1\"/>", "pill": "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7\"/><path d=\"m8.5 8.5 7 7\"/>", "plane": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2\"/>", "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "popcorn": "<path d=\"M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4\"/><path d=\"M10 22 9 8\"/><path d=\"m14 22 1-14\"/><path d=\"M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z\"/>", "receipt-text": "<path d=\"M13 16H8\"/><path d=\"M14 8H8\"/><path d=\"M16 12H8\"/><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"/>", "scissors": "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>", "send": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/><path d=\"M20.7 3.3 9.34 14.66\"/>", "shapes": "<path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"/>", "shirt": "<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23\"/>", "shopping-bag": "<path d=\"M16 10a4 4 0 0 1-8 0\"/><path d=\"M3.103 6.034h17.794\"/><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/>", "shopping-basket": "<path d=\"m15 11-1 9\"/><path d=\"m19 11-4-7\"/><path d=\"M2 11h20\"/><path d=\"m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4\"/><path d=\"M4.5 15.5h15\"/><path d=\"m5 11 4-7\"/><path d=\"m9 11 1 9\"/>", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>", "sprout": "<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\"/><path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\"/><path d=\"M5 21h14\"/>", "tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>", "ticket": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>", "train-front": "<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>", "utensils": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\"/>", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "wifi": "<path d=\"M12 20h.01\"/><path d=\"M2 8.82a15 15 0 0 1 20 0\"/><path d=\"M5 12.859a10 10 0 0 1 14 0\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>"};
+const ICONS = {"baby": "<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/><path d=\"M15 12h.01\"/><path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/><path d=\"M9 12h.01\"/>", "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "bone": "<path d=\"M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z\"/>", "book-open": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>", "brain": "<path d=\"M12 18V5\"/><path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\"/><path d=\"M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294\"/><path d=\"M17.996 5.125a4 4 0 0 1 2.526 5.77\"/><path d=\"M18 18a4 4 0 0 0 2-7.465\"/><path d=\"M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517\"/><path d=\"M6 18a4 4 0 0 1-2-7.465\"/><path d=\"M6.004 5.125a4 4 0 0 0-2.526 5.77\"/>", "briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>", "bus": "<path d=\"M8 6v6\"/><path d=\"M15 6v6\"/><path d=\"M2 12h19.6\"/><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/>", "cake": "<path d=\"M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8\"/><path d=\"M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1\"/><path d=\"M2 21h20\"/><path d=\"M7 8v3\"/><path d=\"M12 8v3\"/><path d=\"M17 8v3\"/><path d=\"M7 4h.01\"/><path d=\"M12 4h.01\"/><path d=\"M17 4h.01\"/>", "calendar": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/>", "car": "<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>", "car-taxi-front": "<path d=\"M10 2h4\"/><path d=\"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8\"/><path d=\"M7 14h.01\"/><path d=\"M17 14h.01\"/><rect width=\"18\" height=\"8\" x=\"3\" y=\"10\" rx=\"2\"/><path d=\"M5 18v2\"/><path d=\"M19 18v2\"/>", "chart-pie": "<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "cloud-off": "<path d=\"M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057\"/><path d=\"M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78\"/><path d=\"m2 2 20 20\"/>", "coffee": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "credit-card": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/><path d=\"M6 14h2\"/>", "delete": "<path d=\"M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z\"/><path d=\"m12 9 6 6\"/><path d=\"m18 9-6 6\"/>", "droplets": "<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05\"/><path d=\"M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\"/>", "dumbbell": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\"/><path d=\"m2.5 21.5 1.4-1.4\"/><path d=\"m20.1 3.9 1.4-1.4\"/><path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\"/><path d=\"m9.6 14.4 4.8-4.8\"/>", "flower-2": "<path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 10v12\"/><path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5\"/><path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5\"/>", "gift": "<path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>", "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>", "hand": "<path d=\"M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"/><path d=\"M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2\"/><path d=\"M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8\"/><path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>", "hand-heart": "<path d=\"M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\"/><path d=\"m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95\"/><path d=\"m2 15 6 6\"/><path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91\"/>", "heart-pulse": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/><path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>", "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "landmark": "<path d=\"M10 18v-7\"/><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>", "languages": "<path d=\"m5 8 6 6\"/><path d=\"m4 14 6-6 2-3\"/><path d=\"M2 5h12\"/><path d=\"M7 2h1\"/><path d=\"m22 22-5-10-5 10\"/><path d=\"M14 18h6\"/>", "leaf": "<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\"/><path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\"/>", "mic-vocal": "<path d=\"m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12\"/><path d=\"M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5\"/><circle cx=\"16\" cy=\"7\" r=\"5\"/>", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/><circle cx=\"6\" cy=\"19\" r=\"3\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>", "palette": "<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "party-popper": "<path d=\"M10 2.015a3 3 0 0 1 .836 3.216\"/><path d=\"M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2\"/><path d=\"M15 2h.01\"/><path d=\"M21 16h.01\"/><path d=\"M22 11.764a3 3 0 0 0-4.246.247\"/><path d=\"M22 7h.01\"/><path d=\"M3.828 15.828 8.13 20.13\"/><path d=\"m5.46 11.462 7.001 7\"/><path d=\"M6 3h.01\"/><path d=\"M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z\"/>", "paw-print": "<circle cx=\"11\" cy=\"4\" r=\"2\"/><circle cx=\"18\" cy=\"8\" r=\"2\"/><circle cx=\"20\" cy=\"16\" r=\"2\"/><path d=\"M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z\"/>", "piggy-bank": "<path d=\"M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z\"/><path d=\"M16 10h.01\"/><path d=\"M2 8v1a2 2 0 0 0 2 2h1\"/>", "pill": "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7\"/><path d=\"m8.5 8.5 7 7\"/>", "plane": "<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2\"/>", "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "popcorn": "<path d=\"M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4\"/><path d=\"M10 22 9 8\"/><path d=\"m14 22 1-14\"/><path d=\"M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z\"/>", "receipt-text": "<path d=\"M13 16H8\"/><path d=\"M14 8H8\"/><path d=\"M16 12H8\"/><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"/>", "scissors": "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>", "send": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/><path d=\"M20.7 3.3 9.34 14.66\"/>", "shapes": "<path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"/>", "shirt": "<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23\"/>", "shopping-bag": "<path d=\"M16 10a4 4 0 0 1-8 0\"/><path d=\"M3.103 6.034h17.794\"/><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/>", "shopping-basket": "<path d=\"m15 11-1 9\"/><path d=\"m19 11-4-7\"/><path d=\"M2 11h20\"/><path d=\"m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4\"/><path d=\"M4.5 15.5h15\"/><path d=\"m5 11 4-7\"/><path d=\"m9 11 1 9\"/>", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>", "sprout": "<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\"/><path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\"/><path d=\"M5 21h14\"/>", "tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>", "ticket": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>", "train-front": "<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"/><path d=\"m9 15-1-1\"/><path d=\"m15 15 1-1\"/><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"/><path d=\"m8 19-2 3\"/><path d=\"m16 19 2 3\"/>", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>", "utensils": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\"/>", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "wifi": "<path d=\"M12 20h.01\"/><path d=\"M2 8.82a15 15 0 0 1 20 0\"/><path d=\"M5 12.859a10 10 0 0 1 14 0\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>"};
 const icon = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.shapes}</svg>`;
 
 /* ─── утилиты ─── */
@@ -384,11 +411,15 @@ const timeOf = t => { const d = t.ts ? new Date(N(t.ts)) : null; return d && iso
 const timesText = (n, times) => !times ? `${n} ${plural(n, TRAT)}` : n <= times ? `${n} из ${times}` : `${n} ${plural(n, RAZ)} при плане ${times}`;
 
 /* ─── справочники ─── */
-const GROUPS = [['care', 'Забота о себе', 'Забота', '#6670A8'], ['beauty', 'Красота', 'Красота', '#C0607E'], ['study', 'Занятия и спорт', 'Занятия', '#3E7C59'], ['limits', 'Лимиты на месяц', 'Лимиты', '#C9893A']];
-const GNAME = {}, GCOL = {}, GSHORT = {};
-GROUPS.forEach(([k, n, s, c]) => { GNAME[k] = n; GSHORT[k] = s; GCOL[k] = c; });
+const GROUPS = [['care', 'Здоровье', '#6670A8'], ['beauty', 'Уход и красота', '#C0607E'], ['study', 'Занятия', '#3E7C59'], ['limits', 'Лимиты', '#C9893A'], ['unexp', 'Неожиданное', '#B5473F'], ['fun', 'Развлечения и подарки', '#8E5B8C']];
+const GNAME = {}, GCOL = {};
+GROUPS.forEach(([k, n, c]) => { GNAME[k] = n; GCOL[k] = c; });
 const TYPES = ['plan', 'extra', 'pack', 'mom', 'inc'];
 const isBudget = t => t === 'plan' || t === 'extra' || t === 'pack';
+const ownerOf = c => c && c.owner === 'p' ? 'p' : 'me';
+const ORDER_ST = [['ordered', 'Заказала'], ['keep', 'Оставляю'], ['return', 'Возврат оформлен'], ['back', 'Деньги вернулись']];
+const ST_LABEL = {ordered: 'решаю', keep: 'оставляю', return: 'жду возврат', back: 'деньги вернулись'};
+const counts = t => !t.st || t.st === 'keep' || t.st === 'ordered';
 const PALETTE = ['#C8553D', '#B5473F', '#C0607E', '#8E5B8C', '#6670A8', '#4A7BA8', '#3F8A86', '#3E7C59', '#6B8F3A', '#B8962E', '#D08A3E', '#A0703C', '#8A6A50', '#6F7780'];
 const CAT_ICONS = ['hand-heart', 'brain', 'bone', 'sparkles', 'droplets', 'scissors', 'hand', 'languages', 'mic-vocal', 'dumbbell', 'car-taxi-front', 'shirt', 'utensils', 'shopping-bag', 'shopping-basket', 'coffee', 'gift', 'shapes', 'house', 'car', 'bus', 'train-front', 'plane', 'heart-pulse', 'pill', 'smartphone', 'wifi', 'paw-print', 'graduation-cap', 'book-open', 'music', 'ticket', 'popcorn', 'palette', 'flower-2', 'leaf', 'wallet', 'landmark', 'banknote', 'tag', 'piggy-bank', 'credit-card', 'briefcase', 'zap', 'baby', 'cake', 'party-popper', 'package'];
 const STEPS = {
@@ -405,28 +436,31 @@ const RESNOTE = {
 function tgName() { try { const u = tg.initDataUnsafe && tg.initDataUnsafe.user; return u ? (u.first_name || u.username || '') : ''; } catch (e) { return ''; } }
 const myName = () => (inTg && tgName()) || LS.get('nb2.name') || '';
 
-/* ─── данные по умолчанию: из таблицы «Мой бюджет», «Платежи» и «Учусь жить на свои» ─── */
+/* ─── данные по умолчанию: из таблицы «Семейный бюджет» ─── */
 function seed() {
   const C = (name, type, group, color, ic, order, o = {}) => Object.assign({name, type, group, color, icon: ic, order, typical: 0, times: 0, hint: ''}, o);
   const ts = (d, h) => parse(d).getTime() + h * 36e5;
+  const T = (amount, cat, date, h, o = {}) => Object.assign({amount, cat, date, note: '', by: '', ts: ts(date, h)}, o);
   return {
-    v: 4,
+    v: 5,
     settings: {startDay: 10},
     cats: {
-      c_di: C('Диана, массаж', 'plan', 'care', '#6670A8', 'hand-heart', 1, {typical: 8000, times: 5, hint: '6 000–8 000 ₽ за сеанс'}),
+      c_di: C('Диана, массаж', 'plan', 'care', '#6670A8', 'hand-heart', 1, {typical: 8000, times: 5, hint: 'Раз в неделю, 6–8 тыс. Если очень плохо — ещё 1–2 встречи'}),
       c_psy: C('Психотерапевт', 'plan', 'care', '#4A7BA8', 'brain', 2, {typical: 12000, times: 1}),
       c_kin: C('Кинезиолог', 'plan', 'care', '#3F8A86', 'bone', 3, {typical: 9000, times: 1, hint: 'Раз в месяц'}),
-      c_zh: C('Жанна', 'plan', 'care', '#B8962E', 'sparkles', 4, {typical: 10000, times: 3, hint: '7 500–10 000 ₽ за встречу'}),
-      c_cos: C('Косметолог', 'plan', 'beauty', '#C0607E', 'droplets', 5, {typical: 20000, times: 1, hint: 'Половина процедур — всего 30–40 тыс. за раз'}),
-      c_hair: C('Парикмахер', 'plan', 'beauty', '#8E5B8C', 'scissors', 6, {typical: 20000, times: 1, hint: 'Следующий — конец февраля, перед свадьбой'}),
-      c_nail: C('Маникюр и педикюр', 'plan', 'beauty', '#B5473F', 'hand', 7, {typical: 10000, times: 1}),
-      c_eng: C('Английский', 'plan', 'study', '#3E7C59', 'languages', 8, {typical: 2500, times: 7, hint: 'Своя часть — половину платит мама'}),
-      c_voc: C('Вокал', 'plan', 'study', '#A0703C', 'mic-vocal', 9, {typical: 3000, times: 3}),
-      c_wc: C('Тренировки World Class', 'pack', 'study', '#4A7BA8', 'dumbbell', 10, {pack: 11, packFrom: '2026-12-10', hint: 'Пакет уже оплачен'}),
-      c_clo: C('Одежда', 'plan', 'limits', '#8A6A50', 'shirt', 12, {hint: 'На отдельную карту. Закончились — шопинг ждёт следующего месяца'}),
-      c_food: C('Еда и доставка', 'plan', 'limits', '#C8553D', 'utensils', 13, {hint: 'С 10 января — моя. Лимит по калькулятору еды'}),
-      c_dix: C('Диана, доп. встреча', 'extra', 'care', '#6670A8', 'hand-heart', 14, {typical: 8000, times: 2, hint: 'Если очень плохо'}),
-      c_oth: C('Другое', 'extra', 'limits', '#6F7780', 'shapes', 15),
+      c_cos: C('Косметолог', 'plan', 'beauty', '#C0607E', 'droplets', 4, {typical: 20000, times: 1, hint: 'Половина процедур — всего 30–40 тыс. за раз'}),
+      c_hair: C('Парикмахер', 'plan', 'beauty', '#8E5B8C', 'scissors', 5, {typical: 20000, times: 1, hint: 'Следующий — конец февраля, перед свадьбой'}),
+      c_nail: C('Маникюр и педикюр', 'plan', 'beauty', '#B5473F', 'hand', 6, {typical: 10000, times: 1}),
+      c_zh: C('Жанна', 'plan', 'beauty', '#B8962E', 'sparkles', 7, {typical: 10000, times: 3, hint: '7 500–10 000 ₽ за встречу'}),
+      c_eng: C('Английский', 'plan', 'study', '#3E7C59', 'languages', 8, {typical: 2500, times: 7, hint: '7 занятий, половину платит мама'}),
+      c_voc: C('Вокал (Соня)', 'plan', 'study', '#A0703C', 'mic-vocal', 9, {typical: 3000, times: 3}),
+      c_wc: C('Тренировки World Class', 'pack', 'study', '#4A7BA8', 'dumbbell', 10, {pack: 11, packFrom: '2026-12-10', hint: 'Пакет уже оплачен, вт и чт'}),
+      c_clo: C('Одежда и шопинг', 'plan', 'limits', '#8A6A50', 'shirt', 11, {orders: true, hint: 'Лимит! Закончился — шопинг ждёт следующего месяца'}),
+      c_food: C('Еда и доставка', 'plan', 'limits', '#C8553D', 'utensils', 12, {hint: 'С 10 января — моя. Лимит по калькулятору еды'}),
+      c_unexp: C('Неожиданное', 'extra', 'unexp', '#B5473F', 'zap', 13),
+      c_oth: C('Другое', 'extra', 'unexp', '#6F7780', 'shapes', 14),
+      c_fun: C('Развлечения', 'extra', 'fun', '#8E5B8C', 'ticket', 15),
+      c_gift: C('Подарки', 'extra', 'fun', '#C0607E', 'gift', 16),
       m_food: C('Еда и доставка', 'mom', '', '#C8553D', 'utensils', 21),
       m_taxi: C('Такси', 'mom', '', '#D08A3E', 'car-taxi-front', 22),
       m_clo: C('Одежда и шопинг', 'mom', '', '#8A6A50', 'shopping-bag', 23),
@@ -436,20 +470,34 @@ function seed() {
       i_dep: C('С вклада', 'inc', '', '#2F6A4E', 'landmark', 32, {regular: true, hint: 'каждое 1 число'}),
       i_pen: C('Пенсия', 'inc', '', '#2F6A4E', 'banknote', 33, {regular: true}),
       i_com: C('Комиссионка', 'inc', '', '#2F6A4E', 'tag', 34, {hint: 'Приходит непредсказуемо, 5 000–25 000 ₽. В план не берём — записываю, когда пришло'}),
-      i_oth: C('Другое поступление', 'inc', '', '#2F6A4E', 'piggy-bank', 35)
+      i_oth: C('Другое поступление', 'inc', '', '#2F6A4E', 'piggy-bank', 35),
+      p_spend: C('Траты Пети', 'plan', '', '#4A7BA8', 'wallet', 41, {owner: 'p', hint: 'Примерно 25–30 тыс.'}),
+      p_clo: C('Одежда Пети', 'plan', '', '#8A6A50', 'shirt', 42, {owner: 'p'}),
+      p_sal: C('Зарплата Пети', 'inc', '', '#2F6A4E', 'wallet', 43, {owner: 'p', regular: true}),
+      p_work: C('Работа по учёбе', 'inc', '', '#2F6A4E', 'graduation-cap', 44, {owner: 'p', hint: 'Подработки — записываю, когда пришло'})
     },
     plan: {
       '2026-12': {
-        inc: {i_sal: 120000, i_dep: 175000, i_pen: 28000},
-        lim: {c_di: 40000, c_psy: 12000, c_kin: 9000, c_zh: 29000, c_cos: 20000, c_hair: 20000, c_nail: 10000,
-          c_eng: 17500, c_voc: 9000, c_clo: 15000, c_food: 0, c_dix: 16000, c_oth: 0}
+        inc: {i_sal: 110000, i_dep: 175000, i_pen: 28000, p_sal: 110000},
+        lim: {c_di: 40000, c_psy: 12000, c_kin: 9000, c_cos: 20000, c_hair: 20000, c_nail: 10000, c_zh: 29000,
+          c_eng: 17500, c_voc: 9000, c_clo: 15000, c_food: 0, c_unexp: 0, c_oth: 0, c_fun: 0, c_gift: 0, p_spend: 30000, p_clo: 5000}
       },
       '2027-01': {lim: {c_hair: 0, c_food: 50000}},
       '2027-02': {lim: {c_hair: 20000}}
     },
     tx: {
-      t0zh: {amount: 9000, cat: 'c_zh', date: '2026-12-10', note: '', by: '', ts: ts('2026-12-10', 12)},
-      t0com: {amount: 19860, cat: 'i_com', date: '2026-12-10', note: '', by: '', ts: ts('2026-12-10', 12.5)}
+      t0zh: T(9000, 'c_zh', '2026-12-10', 12),
+      t0com: T(19860, 'i_com', '2026-12-10', 12.5),
+      t0voc: T(3000, 'c_voc', '2026-12-10', 13),
+      t0c1: T(12587, 'c_clo', '2026-12-10', 14, {note: 'Одежда', shop: 'Берта', st: 'keep'}),
+      t0eng: T(5000, 'c_eng', '2026-12-11', 12),
+      t0g1: T(3139, 'c_gift', '2026-12-11', 13, {note: 'Подарок на Тайного Санту'}),
+      t0c2: T(17656, 'c_clo', '2026-12-11', 14, {note: 'Наряд', st: 'ordered'}),
+      t0c3: T(11900, 'c_clo', '2026-12-11', 14.5, {note: 'Наряд', st: 'ordered'}),
+      t0mk: T(7000, 'c_fun', '2026-12-12', 12, {note: 'Мастер-класс по ножам'}),
+      t0pw: T(10000, 'p_work', '2026-12-12', 13),
+      t0g2: T(3266, 'c_gift', '2026-12-13', 12, {note: 'Второй подарок на Тайного Санту'}),
+      t0hot: T(11200, 'c_unexp', '2026-12-13', 13, {note: 'Отель в Саранске (продление)'})
     },
     steps: clone(STEPS),
     stepres: {}
@@ -464,19 +512,60 @@ function dropTaxi(d) {
   d.v = 4;
   return d;
 }
-function migrate(d) {
-  if (d && N(d.v) >= 4) return {data: d, changed: false};
-  if (d && N(d.v) === 3 && d.cats) { d = clone(d); d.tx = d.tx || {}; d.plan = d.plan || {}; return {data: dropTaxi(d), changed: true}; }
+// Переход на «Семейный бюджет»: всё, что уже записано, остаётся; добавляется то, чего ещё нет.
+const OLD4 = {
+  hint: {c_di: '6 000–8 000 ₽ за сеанс', c_eng: 'Своя часть — половину платит мама', c_wc: 'Пакет уже оплачен', c_clo: 'На отдельную карту. Закончились — шопинг ждёт следующего месяца'},
+  name: {c_voc: 'Вокал', c_clo: 'Одежда'}
+};
+function toV5(d) {
   const n = seed();
-  if (d && d.tx && typeof d.tx === 'object') {
-    for (const id in d.tx) {
-      const t = d.tx[id]; if (!t || typeof t !== 'object' || !t.date) continue;
-      if (!n.cats[t.cat]) { const old = d.cats && d.cats[t.cat] && d.cats[t.cat].name; t.note = [t.note, old].filter(Boolean).join(' · '); t.cat = 'c_oth'; }
-      n.tx[id] = t;
-    }
+  const c = d.cats;
+  for (const id in OLD4.name) if (c[id] && c[id].name === OLD4.name[id]) c[id].name = n.cats[id].name;
+  for (const id in OLD4.hint) if (c[id] && c[id].hint === OLD4.hint[id]) c[id].hint = n.cats[id].hint;
+  if (c.c_zh && c.c_zh.group === 'care') c.c_zh.group = 'beauty';
+  if (c.c_clo) c.c_clo.orders = true;
+  if (c.c_oth && c.c_oth.group === 'limits') c.c_oth.group = 'unexp';
+  if (c.c_dix) {
+    for (const id in d.tx) { const t = d.tx[id]; if (t && t.cat === 'c_dix') { t.cat = 'c_di'; t.note = ['доп. встреча', t.note].filter(Boolean).join(' · '); } }
+    delete c.c_dix;
+    for (const k in d.plan) if (d.plan[k] && d.plan[k].lim) delete d.plan[k].lim.c_dix;
   }
-  if (d && d.settings && d.settings.startDay) n.settings.startDay = d.settings.startDay;
-  return {data: n, changed: true};
+  for (const id in n.cats) if (!c[id]) c[id] = n.cats[id];
+  const dec = d.plan['2026-12'] = d.plan['2026-12'] || {};
+  dec.inc = dec.inc || {}; dec.lim = dec.lim || {};
+  if (N(dec.inc.i_sal) === 120000) dec.inc.i_sal = 110000;
+  for (const [k, v] of Object.entries(n.plan['2026-12'].inc)) if (dec.inc[k] == null) dec.inc[k] = v;
+  for (const [k, v] of Object.entries(n.plan['2026-12'].lim)) if (dec.lim[k] == null) dec.lim[k] = v;
+  const have = new Set(Object.values(d.tx).filter(Boolean).map(t => t.date + '|' + Math.round(N(t.amount))));
+  for (const id in n.tx) {
+    if (d.tx[id]) continue;
+    const t = n.tx[id], key = t.date + '|' + t.amount;
+    if (have.has(key)) continue;
+    d.tx[id] = clone(t); have.add(key);
+  }
+  d.v = 5;
+  return d;
+}
+function migrate(d) {
+  if (!d || typeof d !== 'object') return {data: d, changed: false};
+  const v = N(d.v);
+  if (v >= 5) return {data: d, changed: false};
+  if (v < 3) {
+    const n = seed();
+    if (d.tx && typeof d.tx === 'object') {
+      for (const id in d.tx) {
+        const t = d.tx[id]; if (!t || typeof t !== 'object' || !t.date) continue;
+        if (!n.cats[t.cat] || ownerOf(n.cats[t.cat]) === 'p') { const old = d.cats && d.cats[t.cat] && d.cats[t.cat].name; t.note = [t.note, old].filter(Boolean).join(' · '); t.cat = 'c_oth'; }
+        n.tx[id] = t;
+      }
+    }
+    if (d.settings && d.settings.startDay) n.settings.startDay = d.settings.startDay;
+    return {data: n, changed: true};
+  }
+  let x = clone(d);
+  for (const k of ['cats', 'plan', 'tx']) if (!x[k] || typeof x[k] !== 'object') x[k] = {};
+  if (v === 3) x = dropTaxi(x);
+  return {data: toV5(x), changed: true};
 }
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
@@ -487,7 +576,8 @@ function normalize(d) {
     const c = d.cats[id];
     if (!c || typeof c !== 'object') { delete d.cats[id]; continue; }
     if (!TYPES.includes(c.type)) c.type = 'plan';
-    if (isBudget(c.type) && !GNAME[c.group]) c.group = 'limits';
+    if (c.owner !== 'p') delete c.owner;
+    if (isBudget(c.type) && !c.owner && !GNAME[c.group]) c.group = 'limits';
     if (!/^#[0-9a-f]{6}$/i.test(c.color || '')) c.color = '#6F7780';
     if (!ICONS[c.icon]) c.icon = 'shapes';
     if (!c.name) c.name = 'Без названия';
@@ -500,7 +590,7 @@ function normalize(d) {
 const MODE = CFG.firebaseUrl ? 'cloud' : 'local';
 const FB = String(CFG.firebaseUrl || '').trim().replace(/\/+$/, '');
 let S = null, code = null, view = null, isDark = false;
-let tab = ['home', 'list', 'plan'].includes(LS.get('nb2.tab')) ? LS.get('nb2.tab') : 'home';
+let tab = ['home', 'list', 'plan', 'petya'].includes(LS.get('nb2.tab')) ? LS.get('nb2.tab') : 'home';
 let filt = '';
 let sync = MODE === 'local' ? 'local' : 'connecting', syncShown = '', syncT = null;
 const app = $('#app');
@@ -561,7 +651,8 @@ const Cloud = {
       } else {
         const mg = migrate(data);
         S = normalize(mg.data);
-        if (mg.changed) { this.queue('', S); this.persist(); this.flush(); } else this.reapply();
+        this.reapply();
+        if (mg.changed) { this.queue('', S); this.persist(); this.flush(); }
       }
     } else if (merge) {
       for (const k in data || {}) this.remote(path.replace(/\/+$/, '') + '/' + k, data[k]);
@@ -643,10 +734,10 @@ function resolve(pk, sub, id) {
 }
 const limitOf = (pk, id) => resolve(pk, 'lim', id);
 const incomeOf = (pk, id) => resolve(pk, 'inc', id);
-const kindOf = t => { const c = S.cats[t.cat]; return c && c.type === 'inc' ? 'inc' : c && c.type === 'mom' ? 'mom' : 'me'; };
+const kindOf = t => { const c = S.cats[t.cat]; if (c && ownerOf(c) === 'p') return 'p'; return c && c.type === 'inc' ? 'inc' : c && c.type === 'mom' ? 'mom' : 'me'; };
 function spentIn(pk, cat, ex) {
   const [f, t] = pRange(pk); let s = 0;
-  for (const id in S.tx) { const x = S.tx[id]; if (id !== ex && x.cat === cat && x.date >= f && x.date <= t) s += N(x.amount); }
+  for (const id in S.tx) { const x = S.tx[id]; if (id !== ex && x.cat === cat && x.date >= f && x.date <= t && counts(x)) s += N(x.amount); }
   return s;
 }
 function packUsed(cid) {
@@ -654,33 +745,53 @@ function packUsed(cid) {
   for (const id in S.tx) { const t = S.tx[id]; if (t.cat === cid && (!c.packFrom || t.date >= c.packFrom)) n++; }
   return n;
 }
-function calc(pk) {
+function calc(pk, who = 'me') {
   const [from, to] = pRange(pk), txs = [], per = {}, mom = {};
   let momT = 0, incL = 0;
   for (const id in S.tx) {
     const t = S.tx[id];
     if (t.date < from || t.date > to) continue;
+    const c = S.cats[t.cat];
+    if ((c ? ownerOf(c) : 'me') !== who) continue;
     txs.push([id, t]);
-    const c = S.cats[t.cat], ty = c ? c.type : 'extra', a = N(t.amount);
+    const ty = c ? c.type : 'extra', a = N(t.amount);
     if (ty === 'inc') { incL += a; continue; }
     if (ty === 'mom') { momT += a; const m = mom[t.cat] || (mom[t.cat] = {spent: 0, n: 0}); m.spent += a; m.n++; continue; }
-    const p = per[t.cat] || (per[t.cat] = {spent: 0, n: 0}); p.spent += a; p.n++;
+    if (!counts(t)) continue;
+    const p = per[t.cat] || (per[t.cat] = {spent: 0, n: 0, decide: 0});
+    p.spent += a; p.n++; if (t.st === 'ordered') p.decide += a;
   }
-  const rows = []; let P = 0, T = 0, O = 0, Te = 0, X = 0, Ireg = 0;
+  const rows = []; let P = 0, T = 0, O = 0, Oret = 0, Te = 0, X = 0, Ireg = 0, decide = 0;
   for (const [id, c] of catsSorted()) {
+    if (ownerOf(c) !== who) continue;
     if (c.type === 'inc' && c.regular && !c.archived) Ireg += incomeOf(pk, id);
     if (!isBudget(c.type)) continue;
     const pack = c.type === 'pack', extra = c.type === 'extra';
-    const lim = pack ? 0 : limitOf(pk, id), p = per[id] || {spent: 0, n: 0};
+    const lim = pack ? 0 : limitOf(pk, id), p = per[id] || {spent: 0, n: 0, decide: 0};
     if (!(p.spent > 0 || p.n > 0 || (!c.archived && (extra || pack || lim > 0)))) continue;
-    rows.push({id, c, lim, spent: p.spent, n: p.n, extra, pack});
-    T += p.spent;
+    rows.push({id, c, lim, spent: p.spent, n: p.n, decide: p.decide, extra, pack});
+    T += p.spent; decide += p.decide;
     if (extra) { Te += p.spent; X += Math.max(lim - p.spent, 0); }
-    else { P += lim; O += Math.max(p.spent - lim, 0); }
+    else { P += lim; O += Math.max(p.spent - lim, 0); Oret += Math.max(p.spent - p.decide - lim, 0); }
   }
   for (const cid in per) if (!S.cats[cid]) { T += per[cid].spent; Te += per[cid].spent; }
   const I = Ireg + incL;
-  return {pk, from, to, txs, rows, mom, momT, incL, Ireg, I, P, T, O, Te, X, proj: I - P - O - Te, actual: I - T};
+  return {pk, from, to, txs, rows, mom, momT, incL, Ireg, I, P, T, O, Te, X, decide, proj: I - P - O - Te, projRet: I - P - Oret - Te, actual: I - T};
+}
+function calcWithout(pk, exId, who) {
+  if (!exId || !S.tx[exId]) return calc(pk, who);
+  const keep = S.tx[exId]; delete S.tx[exId];
+  try { return calc(pk, who); } finally { S.tx[exId] = keep; }
+}
+function deadlines() {
+  const td = today(), out = [];
+  for (const id in S.tx) {
+    const t = S.tx[id], c = S.cats[t.cat];
+    if (!c || !c.orders || t.st !== 'ordered' || !t.until) continue;
+    const dl = dayDiff(td, t.until);
+    if (dl <= 3 && dl >= -14) out.push({id, t, c, dl});
+  }
+  return out.sort((a, b) => a.dl - b.dl);
 }
 function minPk() {
   let m = curPk();
@@ -712,18 +823,20 @@ function header(title, sub) {
 }
 
 /* ─── экран «Обзор» ─── */
+const ln = (k, v, cls) => `<div class="ln${cls ? ' ' + cls : ''}"><span>${k}</span><b>${v}</b></div>`;
+const daysWord = n => plural(n, ['день', 'дня', 'дней']);
 function vHome() {
-  const c = calc(view), cur = view === curPk(), total = dayDiff(c.from, c.to) + 1;
+  const c = calc(view, 'me'), cur = view === curPk(), total = dayDiff(c.from, c.to) + 1;
   const di = cur ? Math.min(Math.max(dayDiff(c.from, today()) + 1, 1), total) : total;
   const left = total - di;
-  const sub = `${dShort(c.from)} — ${dShort(c.to)} · ` + (cur ? (left > 0 ? `ещё ${left} ${plural(left, ['день', 'дня', 'дней'])}` : 'последний день') : 'завершён');
+  const sub = `${dShort(c.from)} — ${dShort(c.to)} · ` + (cur ? (left > 0 ? `ещё ${left} ${daysWord(left)}` : 'последний день') : 'завершён');
   let h = header(pName(view), sub);
 
   const over = c.T > c.P;
   const base = Math.max(c.P, 1);
   const wPlan = Math.min((c.T - c.Te) / base, 1) * 100;
   const wExtra = Math.min(c.Te / base * 100, 100 - wPlan);
-  const overRows = c.rows.filter(r => !r.extra && r.spent > r.lim);
+  const overRows = c.rows.filter(r => r.c.type === 'plan' && r.spent > r.lim);
   const nMine = c.txs.filter(([, t]) => kindOf(t) === 'me').length;
   let status = '';
   if (!nMine) status = `<div class="status">${icon('plus')}<span>${cur ? 'Своих трат пока нет — добавьте кнопкой&nbsp;«+»' : 'Своих трат в этом месяце не было'}</span></div>`;
@@ -736,29 +849,35 @@ function vHome() {
       ? '<span style="width:100%;background:var(--bad)"></span>'
       : `<span style="width:${wPlan}%;background:var(--ink)"></span><span style="width:${wExtra}%;background:var(--warn)"></span>`}</div>${cur ? `<i class="now" style="left:${(di - .5) / total * 100}%"></i>` : ''}</div>
     <div class="meta"><span>${over ? `Сверх плана <b class="bad">${rub(c.T - c.P)}</b>` : `Осталось по плану <b>${rub(c.P - c.T)}</b>`}</span><span>${cur ? `день ${di} из ${total}` : `${nMine} ${plural(nMine, TRAT)}`}</span></div>
-    ${c.Te > 0 && !over ? `<div class="legend"><span><i style="background:var(--ink)"></i>по плану</span><span><i style="background:var(--warn)"></i>вне плана ${rub(c.Te)}</span></div>` : ''}
+    ${c.Te > 0 && !over ? `<div class="legend"><span><i style="background:var(--ink)"></i>по плану</span><span><i style="background:var(--warn)"></i>из запаса ${rub(c.Te)}</span></div>` : ''}
     ${status}
   </section>`;
 
-  const near = cur ? c.rows.filter(r => !r.extra && !r.pack && r.lim > 0 && r.spent < r.lim && r.spent >= r.lim * .85) : [];
-  if (overRows.length || near.length) {
+  const near = cur ? c.rows.filter(r => r.c.type === 'plan' && r.lim > 0 && r.spent < r.lim && r.spent >= r.lim * .85) : [];
+  const dls = cur ? deadlines() : [];
+  if (overRows.length || near.length || dls.length) {
     h += '<section class="alerts">' +
-      overRows.map(r => `<button class="al" data-act="cat" data-id="${r.id}">${ci(r.c, 'sm')}<span class="am"><span class="t">${esc(r.c.name)}</span><span class="s">${r.lim > 0 ? 'сверх плана на ' + rub(r.spent - r.lim) : 'нет в плане месяца · ' + rub(r.spent)}</span></span>${icon('chevron-right', 'chev')}</button>`).join('') +
+      dls.map(d => `<button class="al${d.dl < 0 ? '' : ' warn'}" data-act="tx" data-id="${d.id}">${ci(d.c, 'sm')}<span class="am"><span class="t">${esc(d.t.note || d.c.name)} · ${rub(d.t.amount)}</span><span class="s">${d.dl < 0 ? `срок возврата прошёл ${dShort(d.t.until)}` : d.dl === 0 ? 'вернуть можно только сегодня' : `решить до ${dShort(d.t.until)} — ${d.dl} ${daysWord(d.dl)}`}</span></span>${icon('chevron-right', 'chev')}</button>`).join('') +
+      overRows.map(r => {
+        const keep = r.spent - r.decide;
+        const s = r.lim <= 0 ? 'нет в плане месяца · ' + rub(r.spent) : r.decide > 0 && keep <= r.lim ? `если оставите всё — сверх лимита на ${rub(r.spent - r.lim)}` : 'сверх плана на ' + rub(r.spent - r.lim);
+        return `<button class="al" data-act="cat" data-id="${r.id}">${ci(r.c, 'sm')}<span class="am"><span class="t">${esc(r.c.name)}</span><span class="s">${s}</span></span>${icon('chevron-right', 'chev')}</button>`;
+      }).join('') +
       near.map(r => `<button class="al warn" data-act="cat" data-id="${r.id}">${ci(r.c, 'sm')}<span class="am"><span class="t">${esc(r.c.name)}</span><span class="s">осталось ${rub(r.lim - r.spent)} из ${rub(r.lim)}</span></span>${icon('chevron-right', 'chev')}</button>`).join('') +
       '</section>';
   }
 
   const st = stepOf(view);
   const sv = cur ? c.proj : c.actual;
-  const ln = (k, v, cls) => `<div class="ln${cls ? ' ' + cls : ''}"><span>${k}</span><b>${v}</b></div>`;
   let calcRows = ln('Доходы', rub(c.I));
   if (cur) {
     calcRows += ln('План трат', rub(-c.P));
     if (c.O > 0) calcRows += ln('Сверх плана', rub(-c.O), 'bad');
-    if (c.Te > 0) calcRows += ln('Вне плана', rub(-c.Te), 'warn');
+    if (c.Te > 0) calcRows += ln('Траты из запаса', rub(-c.Te), 'warn');
   } else calcRows += ln('Потрачено', rub(-c.T));
-  let svNote = cur ? 'Подушка на месяц: еда и неожиданное.' : 'Доходы месяца минус все свои траты.';
-  if (cur && c.X > 0) svNote += `<br>Если понадобится всё «под вопросом» — останется ${rub(c.proj - c.X)}.`;
+  let svNote = cur ? 'Подушка на месяц: еда, неожиданное, перерасход по одежде.' : 'Доходы месяца минус все свои траты.';
+  if (cur && c.decide > 0 && c.projRet !== c.proj) svNote += `<br>Если вернёте всё, о чём ещё думаете, — запас станет ${rub(c.projRet)}.`;
+  if (cur && c.X > 0) svNote += `<br>Если понадобится всё отложенное «из запаса» — останется ${rub(c.proj - c.X)}.`;
   svNote += st && !st.last ? '<br>Накопления — с весны. Пока не откладываем, и это нормально.' : '<br>Можно понемногу откладывать из запаса.';
   h += `<section class="card sv">
     <div class="lbl">${cur ? 'Свободно — запас на месяц' : 'Осталось в запасе'}</div>
@@ -770,13 +889,12 @@ function vHome() {
   h += stepCard(c, st, cur, left);
 
   for (const [g, gname] of GROUPS) {
-    const rs = c.rows.filter(r => !r.extra && r.c.group === g);
+    const rs = c.rows.filter(r => r.c.group === g);
     if (!rs.length) continue;
-    const sp = rs.reduce((a, r) => a + r.spent, 0), lm = rs.reduce((a, r) => a + r.lim, 0);
-    h += `<div class="gh"><b><i class="od" style="background:${GCOL[g]}"></i>${gname}</b><span>${lm > 0 ? `${rub(sp)} из ${rub(lm)}` : ''}</span></div><section class="card list">${rs.map(r => catRow(r, cur)).join('')}</section>`;
+    const sp = rs.reduce((a, r) => a + r.spent, 0), lm = rs.filter(r => !r.extra).reduce((a, r) => a + r.lim, 0);
+    const right = lm > 0 ? `${rub(sp)} из ${rub(lm)}` : sp > 0 ? `${rub(sp)} · из запаса` : 'из запаса';
+    h += `<div class="gh"><b><i class="od" style="background:${GCOL[g]}"></i>${gname}</b><span>${right}</span></div><section class="card list">${rs.map(r => catRow(r, cur)).join('')}</section>`;
   }
-  const ex = c.rows.filter(r => r.extra);
-  if (ex.length) h += `<div class="gh"><b>Под вопросом</b><span>не входят в план</span></div><section class="card list">${ex.map(r => catRow(r, cur)).join('')}</section>`;
   return h;
 }
 function stepCard(c, st, cur, left) {
@@ -810,39 +928,51 @@ function catRow(r, cur) {
       <span class="cl2"><span class="cs">в этом месяце ${r.n}${c.hint ? ' · ' + esc(c.hint.toLowerCase()) : ''}</span><span class="cof">из ${total}</span></span>
     </span></button>`;
   }
-  const over = !r.extra && r.spent > r.lim;
-  const ratio = r.lim > 0 ? r.spent / r.lim : (r.spent > 0 ? 1 : 0);
-  const col = over ? 'var(--bad)' : (!r.extra && cur && ratio >= .85 && ratio < 1) ? 'var(--warn)' : c.color;
-  const sub = [];
   if (r.extra) {
-    if (c.times) sub.push(timesText(r.n, c.times)); else if (r.n) sub.push(`${r.n} ${plural(r.n, TRAT)}`);
-    if (cur && r.spent > 0 && r.lim > r.spent) sub.push(`если все — ещё ${rub(r.lim - r.spent)}`);
-    if (!sub.length) sub.push('трат не было');
+    const sub = [r.n ? `${r.n} ${plural(r.n, TRAT)}` : 'трат не было', 'из запаса'];
+    return `<button class="cat nobar" data-act="cat" data-id="${r.id}">${ci(c)}<span class="cm">
+      <span class="cl"><span class="cn">${esc(c.name)}</span><span class="cv">${rub(r.spent)}</span></span>
+      <span class="cl2"><span class="cs">${sub.join(' · ')}</span>${r.lim > 0 ? `<span class="cof">до ${rub(r.lim)}</span>` : ''}</span>
+    </span></button>`;
+  }
+  const keep = r.spent - r.decide, over = r.spent > r.lim, overKeep = keep > r.lim;
+  const ratio = r.lim > 0 ? r.spent / r.lim : (r.spent > 0 ? 1 : 0);
+  const col = over ? 'var(--bad)' : (cur && ratio >= .85 && ratio < 1) ? 'var(--warn)' : c.color;
+  const sub = [];
+  let bar;
+  let line3 = '';
+  if (r.decide > 0) {
+    const scale = Math.max(r.lim, r.spent, 1);
+    sub.push(`оставляю ${rub(keep)}`, `решаю ${rub(r.decide)}`);
+    line3 = `<span class="cs3${over ? ' bad' : ''}">${overKeep ? `сверх лимита на ${rub(keep - r.lim)}` : over ? `если оставить всё — сверх лимита на ${rub(r.spent - r.lim)}` : `осталось ${rub(r.lim - r.spent)}`}</span>`;
+    bar = `<span class="cb"><span style="width:${keep / scale * 100}%;background:${overKeep ? 'var(--bad)' : c.color}"></span><span style="width:${r.decide / scale * 100}%;background:${over ? 'var(--bad)' : c.color};opacity:.38"></span></span>`;
   } else {
     sub.push(over ? `сверх плана ${rub(r.spent - r.lim)}` : r.spent >= r.lim ? 'лимит исчерпан' : `осталось ${rub(r.lim - r.spent)}`);
     if (c.times) sub.push(timesText(r.n, c.times));
+    bar = `<span class="cb"><span style="width:${Math.min(ratio, 1) * 100}%;background:${col}"></span></span>`;
   }
-  const bar = !r.extra || r.lim > 0;
-  return `<button class="cat${bar ? '' : ' nobar'}" data-act="cat" data-id="${r.id}">${ci(c)}<span class="cm">
+  return `<button class="cat" data-act="cat" data-id="${r.id}">${ci(c)}<span class="cm">
     <span class="cl"><span class="cn">${esc(c.name)}</span><span class="cv">${rub(r.spent)}</span></span>
-    ${bar ? `<span class="cb"><span style="width:${Math.min(ratio, 1) * 100}%;background:${col}"></span></span>` : ''}
-    <span class="cl2"><span class="cs${over ? ' bad' : ''}">${sub.join(' · ')}</span>${r.lim > 0 ? `<span class="cof">${r.extra ? 'до' : 'из'} ${rub(r.lim)}</span>` : ''}</span>
+    ${bar}
+    <span class="cl2"><span class="cs${over && !line3 ? ' bad' : ''}">${sub.join(' · ')}</span>${r.lim > 0 && !line3 ? `<span class="cof">из ${rub(r.lim)}</span>` : ''}</span>${line3}
   </span></button>`;
 }
 
 /* ─── экран «Траты» ─── */
 function vList() {
-  const c = calc(view);
-  let h = header('Траты', `${pName(view)} · ${dShort(c.from)} — ${dShort(c.to)}`);
-  h += '<div class="chips">' + [['', 'Все'], ['me', 'Мои'], ['mom', 'Мамина карта'], ['inc', 'Поступления']]
+  const [from, to] = pRange(view);
+  let h = header('Траты', `${pName(view)} · ${dShort(from)} — ${dShort(to)}`);
+  h += '<div class="chips">' + [['', 'Все'], ['me', 'Мои'], ['mom', 'Мамина карта'], ['inc', 'Поступления'], ['p', 'Петя']]
     .map(([k, t]) => `<button class="chip${filt === k ? ' on' : ''}" data-act="filt" data-f="${k}">${t}</button>`).join('') + '</div>';
-  const txs = c.txs.filter(([, t]) => !filt || kindOf(t) === filt);
+  const all = Object.entries(S.tx).filter(([, t]) => t.date >= from && t.date <= to);
+  const txs = all.filter(([, t]) => !filt || kindOf(t) === filt);
   txs.sort((x, y) => (x[1].date < y[1].date ? 1 : x[1].date > y[1].date ? -1 : N(y[1].ts) - N(x[1].ts)));
   if (!txs.length) {
-    const msg = c.txs.length ? 'Здесь пока пусто' : view === curPk() ? 'Записей пока нет.<br>Нажмите «+», чтобы добавить первую.' : 'В этом месяце записей не было';
+    const msg = all.length ? 'Здесь пока пусто' : view === curPk() ? 'Записей пока нет.<br>Нажмите «+», чтобы добавить первую.' : 'В этом месяце записей не было';
     return h + `<div class="empty"><div class="ei">${icon('receipt-text')}</div>${msg}</div>`;
   }
-  const exp = txs.filter(([, t]) => kindOf(t) !== 'inc'), inc = txs.filter(([, t]) => kindOf(t) === 'inc');
+  const isInc = t => { const c = S.cats[t.cat]; return !!c && c.type === 'inc'; };
+  const exp = txs.filter(([, t]) => !isInc(t) && counts(t)), inc = txs.filter(([, t]) => isInc(t));
   const sumE = exp.reduce((a, [, t]) => a + N(t.amount), 0), sumI = inc.reduce((a, [, t]) => a + N(t.amount), 0);
   const bits = [];
   if (exp.length) bits.push(`${exp.length} ${plural(exp.length, TRAT)} на ${rub(sumE)}`);
@@ -855,10 +985,10 @@ function vList() {
     if (t.date !== curD) {
       flush(); curD = t.date;
       const day = txs.filter(([, x]) => x.date === t.date);
-      const dE = day.reduce((a, [, x]) => a + (kindOf(x) !== 'inc' ? N(x.amount) : 0), 0);
-      const dI = day.reduce((a, [, x]) => a + (kindOf(x) === 'inc' ? N(x.amount) : 0), 0);
+      const dE = day.reduce((a, [, x]) => a + (!isInc(x) && counts(x) ? N(x.amount) : 0), 0);
+      const dI = day.reduce((a, [, x]) => a + (isInc(x) ? N(x.amount) : 0), 0);
       const rel = t.date === td ? 'Сегодня' : t.date === yd ? 'Вчера' : '';
-      h += `<div class="dh"><b>${rel || dLong(t.date)}</b><span>${rel ? dLong(t.date) + ', ' : ''}${WD[parse(t.date).getDay()]}</span><em>${dE ? rub(dE) : '+' + fmt(dI) + ' ₽'}</em></div>`;
+      h += `<div class="dh"><b>${rel || dLong(t.date)}</b><span>${rel ? dLong(t.date) + ', ' : ''}${WD[parse(t.date).getDay()]}</span><em>${dE ? rub(dE) : dI ? '+' + fmt(dI) + ' ₽' : ''}</em></div>`;
     }
     buf += txRow(id, t);
   }
@@ -869,49 +999,60 @@ function amountHtml(t) {
   const c = S.cats[t.cat], ty = c ? c.type : 'extra';
   if (ty === 'inc') return `<span class="tv inc">+${fmt(t.amount)} ₽</span>`;
   if (ty === 'pack' && !N(t.amount)) return '<span class="tv muted">тренировка</span>';
+  if (!counts(t)) return `<span class="tv strike">${rub(t.amount)}</span>`;
   return `<span class="tv">${rub(t.amount)}</span>`;
+}
+function orderBits(t, c) {
+  if (!c || !c.orders) return [];
+  const st = t.st || 'keep', out = [ST_LABEL[st]];
+  if (st === 'ordered' && t.until) { const dl = dayDiff(today(), t.until); out[0] += dl >= 0 ? ` · до ${dShort(t.until)} (${dl} ${daysWord(dl)})` : ` · срок прошёл ${dShort(t.until)}`; }
+  if (t.shop) out.push(t.shop);
+  return out;
 }
 function txRow(id, t) {
   const c = S.cats[t.cat], ty = c ? c.type : 'extra';
-  const sub = [ty === 'mom' ? 'мамина карта' : '', t.note, MODE === 'cloud' ? t.by : '', timeOf(t)].filter(Boolean).join(' · ');
+  const bits = [c && ownerOf(c) === 'p' ? 'Петя' : '', ty === 'mom' ? 'мамина карта' : '', ...orderBits(t, c), t.note, MODE === 'cloud' ? t.by : '', timeOf(t)];
+  const sub = bits.filter(Boolean).join(' · ');
   return `<button class="tx" data-act="tx" data-id="${id}">${ci(c)}<span class="tm"><span class="tn">${esc(c ? c.name : 'Без категории')}</span>${sub ? `<span class="ts">${esc(sub)}</span>` : ''}</span>${amountHtml(t)}</button>`;
 }
 function txRowIn(id, t) {
-  const d = parse(t.date), sub = [MODE === 'cloud' ? t.by : '', timeOf(t)].filter(Boolean).join(' · ');
+  const d = parse(t.date), c = S.cats[t.cat];
+  const sub = [...orderBits(t, c), MODE === 'cloud' ? t.by : '', timeOf(t)].filter(Boolean).join(' · ');
   return `<button class="tx" data-act="tx" data-id="${id}"><span class="dbadge"><b>${d.getDate()}</b>${MS[d.getMonth()]}</span><span class="tm"><span class="tn">${esc(t.note || WDF[d.getDay()])}</span>${sub ? `<span class="ts">${esc(sub)}</span>` : ''}</span>${amountHtml(t)}</button>`;
 }
 
 /* ─── экран «План» ─── */
-function vPlan() {
-  const pk = view, c = calc(pk), cats = catsSorted();
-  let h = header('План', `${pName(pk)} · ${dShort(c.from)} — ${dShort(c.to)}`);
-  const incs = cats.filter(([, x]) => x.type === 'inc' && !x.archived);
+function incomeRows(c, pk, who) {
+  const incs = catsSorted().filter(([, x]) => x.type === 'inc' && !x.archived && ownerOf(x) === who);
   const incSum = id => c.txs.reduce((a, [, t]) => a + (t.cat === id ? N(t.amount) : 0), 0);
-  h += '<div class="gh"><b>Доходы</b></div><section class="card list">' + incs.map(([id, x]) => {
+  return incs.map(([id, x]) => {
     const v = x.regular ? incomeOf(pk, id) : incSum(id);
     if (!x.regular && !v && id === 'i_oth') return '';
     const sub = x.regular ? (x.hint || 'каждый месяц') : 'по факту — записываю, когда пришло';
     return `<button class="kv" data-act="${x.regular ? 'editcat' : 'cat'}" data-id="${id}"><span class="k">${ci(x, 'sm')}<span class="kt"><span class="kn">${esc(x.name)}</span><span class="kh">${esc(sub)}</span></span></span><span class="v">${rub(v)}</span>${icon('chevron-right', 'chev')}</button>`;
-  }).join('') + `<div class="kv tot"><span class="k">Всего доходов</span><span class="v">${rub(c.I)}</span></div></section>`;
+  }).join('') + `<div class="kv tot"><span class="k">Всего доходов</span><span class="v">${rub(c.I)}</span></div>`;
+}
+function vPlan() {
+  const pk = view, c = calc(pk, 'me'), cats = catsSorted();
+  let h = header('План', `${pName(pk)} · ${dShort(c.from)} — ${dShort(c.to)}`);
+  h += `<div class="gh"><b>Доходы</b></div><section class="card list">${incomeRows(c, pk, 'me')}</section>`;
 
-  const bud = cats.filter(([, x]) => isBudget(x.type) && !x.archived);
+  const bud = cats.filter(([, x]) => isBudget(x.type) && !x.archived && ownerOf(x) === 'me');
   const lims = {}, sums = {}; let P = 0;
   GROUPS.forEach(([g]) => { sums[g] = 0; });
-  for (const [id, x] of bud) { lims[id] = x.type === 'pack' ? 0 : limitOf(pk, id); if (x.type === 'plan') { P += lims[id]; sums[x.group] += lims[id]; } }
-  const res = c.I - P, base = Math.max(c.I, P, 1);
+  for (const [id, x] of bud) { lims[id] = x.type === 'pack' ? 0 : limitOf(pk, id); if (x.type === 'plan') { P += lims[id]; sums[x.group] = (sums[x.group] || 0) + lims[id]; } }
+  const res = c.I - P, base = Math.max(c.I, P, 1), shown = GROUPS.filter(([g]) => sums[g] > 0);
   h += `<section class="card" style="margin-top:12px"><div class="lbl">Как распределён доход</div>
-    <div class="stack">${GROUPS.map(([g]) => `<span style="width:${sums[g] / base * 100}%;background:${GCOL[g]}"></span>`).join('')}${res > 0 ? `<span style="width:${res / base * 100}%;background:var(--good)"></span>` : ''}</div>
-    <div class="leg">${GROUPS.map(([g, n]) => `<span><i style="background:${GCOL[g]}"></i>${n}</span><b>${rub(sums[g])}</b>`).join('')}
+    <div class="stack">${shown.map(([g]) => `<span style="width:${sums[g] / base * 100}%;background:${GCOL[g]}"></span>`).join('')}${res > 0 ? `<span style="width:${res / base * 100}%;background:var(--good)"></span>` : ''}</div>
+    <div class="leg">${shown.map(([g, n]) => `<span><i style="background:${GCOL[g]}"></i>${n}</span><b>${rub(sums[g])}</b>`).join('')}
       <span><i style="background:var(--good)"></i>Свободно — запас</span><b class="${res < 0 ? 'bad' : 'good'}">${rub(res)}</b></div>
   </section>`;
 
   for (const [g, gname] of GROUPS) {
-    const rs = bud.filter(([, x]) => x.type !== 'extra' && x.group === g);
+    const rs = bud.filter(([, x]) => x.group === g);
     if (!rs.length) continue;
-    h += `<div class="gh"><b><i class="od" style="background:${GCOL[g]}"></i>${gname}</b><span>${rub(sums[g])}</span></div><section class="card list">${rs.map(([id, x]) => planRow(id, x, lims[id])).join('')}</section>`;
+    h += `<div class="gh"><b><i class="od" style="background:${GCOL[g]}"></i>${gname}</b><span>${sums[g] > 0 ? rub(sums[g]) : 'из запаса'}</span></div><section class="card list">${rs.map(([id, x]) => planRow(id, x, lims[id])).join('')}</section>`;
   }
-  const ex = bud.filter(([, x]) => x.type === 'extra');
-  if (ex.length) h += `<div class="gh"><b>Под вопросом</b><span>не входят в план</span></div><section class="card list">${ex.map(([id, x]) => planRow(id, x, lims[id])).join('')}</section>`;
   const moms = cats.filter(([, x]) => x.type === 'mom' && !x.archived);
   if (moms.length) h += `<div class="gh"><b>Мамина карта</b><span>что записываю</span></div><section class="card list">${moms.map(([id, x]) => planRow(id, x, null)).join('')}</section>`;
   h += `<button class="addcat" data-act="newcat">${icon('plus')}Новая категория</button>`;
@@ -927,7 +1068,7 @@ function vPlan() {
       return `<div class="kv${isCur ? ' cur' : ''}"><span class="snum">${i + 1}</span><span class="k"><span class="kt"><span class="kn">${esc(s.t)}</span><span class="kh">${when} · ${esc(s.me)}</span></span></span><span class="v sm">${v}</span></div>`;
     }).join('') + '</section>';
   }
-  const arch = cats.filter(([, x]) => x.archived);
+  const arch = cats.filter(([, x]) => x.archived && ownerOf(x) === 'me');
   if (arch.length) h += `<div class="gh"><b>Скрытые</b></div><section class="card list">${arch.map(([id, x]) => planRow(id, x, null)).join('')}</section>`;
   h += `<p class="note pn">Лимиты и доходы, изменённые здесь, действуют с ${MG[pMonth(pk)]} и дальше — прошлые месяцы не меняются.</p>`;
   h += `<div class="gh"><b>Настройки</b></div><section class="card list">
@@ -940,15 +1081,42 @@ function vPlan() {
 function planRow(id, x, lim) {
   let v = '';
   if (x.type === 'pack') v = `пакет · ${N(x.pack)}`;
-  else if (lim !== null) v = x.type === 'extra' ? (lim > 0 ? 'до ' + rub(lim) : '—') : rub(lim);
-  return `<button class="kv" data-act="editcat" data-id="${id}"><span class="k">${ci(x, 'sm')}<span class="kt"><span class="kn">${esc(x.name)}</span>${x.hint ? `<span class="kh">${esc(x.hint)}</span>` : ''}</span></span><span class="v">${v}</span>${icon('chevron-right', 'chev')}</button>`;
+  else if (lim !== null) v = x.type === 'extra' ? (lim > 0 ? 'до ' + rub(lim) : 'из запаса') : rub(lim);
+  return `<button class="kv" data-act="editcat" data-id="${id}"><span class="k">${ci(x, 'sm')}<span class="kt"><span class="kn">${esc(x.name)}</span>${x.hint ? `<span class="kh">${esc(x.hint)}</span>` : ''}</span></span><span class="v${x.type === 'extra' && !lim ? ' sm' : ''}">${v}</span>${icon('chevron-right', 'chev')}</button>`;
+}
+
+/* ─── экран «Петя» ─── */
+function vPetya() {
+  const pk = view, c = calc(pk, 'p'), cur = pk === curPk();
+  let h = header('Петя', `${pName(pk)} · ${dShort(c.from)} — ${dShort(c.to)}`);
+  const sv = cur ? c.proj : c.actual;
+  let rows = ln('Доходы', rub(c.I));
+  if (cur) {
+    rows += ln('Траты по плану', rub(-c.P));
+    if (c.O > 0) rows += ln('Сверх плана', rub(-c.O), 'bad');
+    if (c.Te > 0) rows += ln('Из свободных', rub(-c.Te), 'warn');
+  } else rows += ln('Потрачено', rub(-c.T));
+  h += `<section class="card sv"><div class="lbl">${cur ? 'Свободно у Пети' : 'Осталось у Пети'}</div>
+    <div class="mid${sv < 0 ? ' bad' : ''}">${rub(sv)}</div>
+    <div class="calc">${rows}</div>
+    <div class="note">Деньги Пети — в ваш бюджет не входят.</div></section>`;
+  if (c.rows.length) {
+    const sp = c.rows.reduce((a, r) => a + r.spent, 0), lm = c.rows.filter(r => !r.extra).reduce((a, r) => a + r.lim, 0);
+    h += `<div class="gh"><b>Траты</b><span>${rub(sp)}${lm > 0 ? ' из ' + rub(lm) : ''}</span></div><section class="card list">${c.rows.map(r => catRow(r, cur)).join('')}</section>`;
+  }
+  h += `<div class="gh"><b>Доходы</b></div><section class="card list">${incomeRows(c, pk, 'p')}</section>`;
+  const cats = catsSorted().filter(([, x]) => ownerOf(x) === 'p' && isBudget(x.type));
+  h += `<div class="gh"><b>Лимиты Пети</b></div><section class="card list">${cats.map(([id, x]) => planRow(id, x, x.archived ? null : limitOf(pk, id))).join('')}</section>`;
+  h += `<button class="addcat" data-act="newcatp">${icon('plus')}Новая категория для Пети</button>`;
+  h += `<p class="note pn">Изменения действуют с ${MG[pMonth(pk)]} и дальше.</p>`;
+  return h;
 }
 
 /* ─── отрисовка ─── */
 function render() {
   if (!S || !view || document.body.classList.contains('onb-mode')) return;
   const y = window.scrollY;
-  app.innerHTML = tab === 'list' ? vList() : tab === 'plan' ? vPlan() : vHome();
+  app.innerHTML = tab === 'list' ? vList() : tab === 'plan' ? vPlan() : tab === 'petya' ? vPetya() : vHome();
   window.scrollTo(0, y);
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('#fab').classList.toggle('hide', tab === 'plan');
@@ -1023,13 +1191,14 @@ function logVisit(cid, date) {
 const defDate = () => view === curPk() ? today() : pRange(view)[1];
 
 /* ─── добавление и изменение записи ─── */
+const MODES = [['me', 'Мои'], ['mom', 'Мама'], ['inc', 'Доход'], ['p', 'Петя']];
 function addFlow(o = {}) {
   const ed = o.id ? S.tx[o.id] : null;
   if (o.id && !ed) return;
   const typeOf = cid => (S.cats[cid] || {}).type;
-  const modeOf = cid => { const t = typeOf(cid); return t === 'mom' ? 'mom' : t === 'inc' ? 'inc' : 'me'; };
-  const d = ed ? {cat: ed.cat, amount: N(ed.amount) ? String(Math.round(N(ed.amount))) : '', note: ed.note || '', date: ed.date}
-    : {cat: o.cat && S.cats[o.cat] ? o.cat : '', amount: '', note: '', date: defDate()};
+  const modeOf = cid => { const c = S.cats[cid]; if (c && ownerOf(c) === 'p') return 'p'; const t = typeOf(cid); return t === 'mom' ? 'mom' : t === 'inc' ? 'inc' : 'me'; };
+  const d = ed ? {cat: ed.cat, amount: N(ed.amount) ? String(Math.round(N(ed.amount))) : '', note: ed.note || '', date: ed.date, st: ed.st || '', shop: ed.shop || '', until: ed.until || ''}
+    : {cat: o.cat && S.cats[o.cat] ? o.cat : '', amount: '', note: '', date: defDate(), st: '', shop: '', until: ''};
   let mode = d.cat ? modeOf(d.cat) : (o.mode || 'me');
   let step = d.cat ? 2 : 1, picking = false;
   const onKey = e => {
@@ -1043,22 +1212,29 @@ function addFlow(o = {}) {
   L.back = () => { if (step === 1 && picking) { step = 2; picking = false; L.draw(); } else L.close(); };
   document.addEventListener('keydown', onKey);
 
-  function inMode(x) { return mode === 'mom' ? x.type === 'mom' : mode === 'inc' ? x.type === 'inc' && !x.regular : isBudget(x.type); }
+  function inMode(x) {
+    if (mode === 'p') return ownerOf(x) === 'p' && (isBudget(x.type) || (x.type === 'inc' && !x.regular));
+    if (ownerOf(x) === 'p') return false;
+    return mode === 'mom' ? x.type === 'mom' : mode === 'inc' ? x.type === 'inc' && !x.regular : isBudget(x.type);
+  }
   function stepCats() {
     const cats = catsSorted().filter(([, x]) => !x.archived && inMode(x));
     const tile = ([id, x]) => `<button class="ctile${d.cat === id ? ' on' : ''}" data-pick="${id}">${ci(x)}<span class="l">${esc(x.name)}</span></button>`;
-    const title = ed || picking ? 'Категория' : mode === 'inc' ? 'Откуда пришло?' : 'На что потратили?';
+    const title = ed || picking ? 'Категория' : mode === 'inc' ? 'Откуда пришло?' : mode === 'p' ? 'Петя' : 'На что потратили?';
     let h = `<div class="flow"><div class="fhead"><button class="tbtn" data-fb>${picking ? icon('chevron-left') + 'Назад' : 'Отмена'}</button><b>${title}</b><span></span></div>
-      <div class="seg mseg">${[['me', 'Мои деньги'], ['mom', 'Мамина карта'], ['inc', 'Поступление']].map(([k, t]) => `<button data-mode="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="fbody">`;
+      <div class="seg mseg">${MODES.map(([k, t]) => `<button data-mode="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="fbody">`;
     if (mode === 'me') {
-      const rec = recentCats(4).filter(id => S.cats[id] && isBudget(S.cats[id].type));
+      const rec = recentCats(4).filter(id => S.cats[id] && isBudget(S.cats[id].type) && ownerOf(S.cats[id]) === 'me');
       if (rec.length >= 3 && !picking) h += `<div class="fgh">Недавние</div><div class="cgrid">${rec.map(id => tile([id, S.cats[id]])).join('')}</div>`;
       for (const [g, gname] of GROUPS) {
-        const gs = cats.filter(([, x]) => x.type !== 'extra' && x.group === g);
+        const gs = cats.filter(([, x]) => x.group === g);
         if (gs.length) h += `<div class="fgh">${gname}</div><div class="cgrid">${gs.map(tile).join('')}</div>`;
       }
-      const ex = cats.filter(([, x]) => x.type === 'extra');
-      if (ex.length) h += `<div class="fgh">Под вопросом</div><div class="cgrid">${ex.map(tile).join('')}</div>`;
+    } else if (mode === 'p') {
+      const sp = cats.filter(([, x]) => x.type !== 'inc'), inc = cats.filter(([, x]) => x.type === 'inc');
+      h += '<p class="fnote">Траты и доходы Пети — в ваш бюджет не входят.</p>';
+      if (sp.length) h += `<div class="fgh">Траты</div><div class="cgrid">${sp.map(tile).join('')}</div>`;
+      if (inc.length) h += `<div class="fgh">Поступления</div><div class="cgrid">${inc.map(tile).join('')}</div>`;
     } else {
       h += `<p class="fnote">${mode === 'mom' ? 'Трата с маминой карты в ваш бюджет не входит — просто записываю, чтобы видеть.' : 'Деньги, которые пришли сверх обычных доходов. Добавятся к запасу этого месяца.'}</p>`;
       h += `<div class="cgrid">${cats.map(tile).join('')}</div>`;
@@ -1066,21 +1242,24 @@ function addFlow(o = {}) {
     return h + '</div></div>';
   }
   function stepAmt() {
-    const c = S.cats[d.cat], ty = c ? c.type : '';
-    const badge = ty === 'mom' ? '<span class="mbadge">мамина карта</span>' : ty === 'inc' ? '<span class="mbadge inc">поступление</span>' : '';
-    const ph = ty === 'inc' ? 'Что продалось' : ty === 'mom' ? 'Что именно' : 'Комментарий';
+    const c = S.cats[d.cat], ty = c ? c.type : '', isOrd = !!(c && c.orders);
+    if (isOrd && !d.st) d.st = 'ordered';
+    const badge = c && ownerOf(c) === 'p' ? '<span class="mbadge p">Петя</span>' : ty === 'mom' ? '<span class="mbadge">мамина карта</span>' : ty === 'inc' ? '<span class="mbadge inc">поступление</span>' : '';
+    const ph = ty === 'inc' ? (d.cat === 'i_com' ? 'Что продалось' : 'Откуда') : ty === 'mom' ? 'Что именно' : isOrd ? 'Что купили' : 'Комментарий';
     const saveLbl = ed ? 'Сохранить' : ty === 'pack' ? 'Отметить тренировку' : ty === 'inc' || ty === 'mom' ? 'Записать' : 'Добавить';
-    const title = ed ? (ty === 'inc' ? 'Поступление' : 'Запись') : ty === 'inc' ? 'Поступление' : 'Новая трата';
+    const title = ed ? (ty === 'inc' ? 'Поступление' : isOrd ? 'Заказ' : 'Запись') : ty === 'inc' ? 'Поступление' : isOrd ? 'Новый заказ' : 'Новая трата';
     return `<div class="flow">
       <div class="fhead"><button class="tbtn" data-close>Отмена</button><b>${title}</b>${ed ? '<button class="tbtn r del" data-del>Удалить</button>' : '<span></span>'}</div>
-      <div class="fbody amtbody">
+      <div class="fbody amtbody"><div class="amtin">
         ${badge}
         <button class="catchip" data-change>${ci(c, 'xs')}<span>${esc(c ? c.name : 'Категория')}</span>${icon('chevron-down')}</button>
         <div class="amount" data-amt></div>
         <div class="hintline" data-hint></div>
         <button class="sugg" data-sugg hidden></button>
-      </div>
+        ${isOrd ? `<div class="stchips">${ORDER_ST.map(([k, t]) => `<button data-st="${k}" class="${d.st === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
+      </div></div>
       <div class="fctl">
+        ${isOrd ? `<div class="metarow"><input class="note-in" data-shop placeholder="Магазин" maxlength="40" enterkeyhint="done" value="${esc(d.shop)}"><label class="datechip">${icon('calendar')}<span data-ul></span><input type="date" data-until value="${esc(d.until)}" aria-label="Вернуть до"></label></div>` : ''}
         <div class="metarow"><input class="note-in" data-note placeholder="${ph}" maxlength="80" enterkeyhint="done" value="${esc(d.note)}"><label class="datechip">${icon('calendar')}<span data-dl></span><input type="date" data-date value="${d.date}" aria-label="Дата"></label></div>
         <div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map(k => `<button data-k="${k}"${k === '000' || k === 'del' ? ' class="fn"' : ''} aria-label="${k === 'del' ? 'Стереть' : k}">${k === 'del' ? icon('delete') : k}</button>`).join('')}</div>
         <button class="btn" data-save>${saveLbl}</button>
@@ -1093,15 +1272,16 @@ function addFlow(o = {}) {
         b.onclick = () => {
           const id = b.dataset.pick;
           if (typeOf(id) === 'pack' && !ed) { L.close(); logVisit(id); return; }
-          d.cat = id; haptic('select'); step = 2; picking = false; L.draw();
+          d.cat = id; if (!(S.cats[id] && S.cats[id].orders)) d.st = '';
+          haptic('select'); step = 2; picking = false; L.draw();
         };
       });
       pane.querySelector('[data-fb]').onclick = () => L.back();
       return;
     }
     const amtEl = pane.querySelector('[data-amt]'), hintEl = pane.querySelector('[data-hint]'), sugEl = pane.querySelector('[data-sugg]');
-    const dl = pane.querySelector('[data-dl]'), saveBtn = pane.querySelector('[data-save]');
-    const isPack = typeOf(d.cat) === 'pack';
+    const dl = pane.querySelector('[data-dl]'), ul = pane.querySelector('[data-ul]'), saveBtn = pane.querySelector('[data-save]');
+    const isPack = typeOf(d.cat) === 'pack', isOrd = !!(S.cats[d.cat] && S.cats[d.cat].orders);
     const upd = () => {
       const v = N(d.amount);
       amtEl.className = 'amount' + (v ? '' : ' zero') + (d.amount.length > 8 ? ' l2' : d.amount.length > 6 ? ' l1' : '');
@@ -1113,6 +1293,7 @@ function addFlow(o = {}) {
       sugEl.hidden = !(ty && v !== ty);
       sugEl.textContent = `Обычно ${rub(ty)}`;
       dl.textContent = dateLabel(d.date);
+      if (ul) ul.textContent = d.until ? 'вернуть до ' + dShort(d.until) : 'Вернуть до';
       saveBtn.disabled = !v && !isPack;
     };
     press = k => {
@@ -1130,13 +1311,16 @@ function addFlow(o = {}) {
         b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
       }
     });
+    pane.querySelectorAll('[data-st]').forEach(b => { b.onclick = () => { d.st = b.dataset.st; pane.querySelectorAll('[data-st]').forEach(x => x.classList.toggle('on', x === b)); haptic('select'); upd(); }; });
     sugEl.onclick = () => { const c = S.cats[d.cat]; d.amount = String(N(c && c.typical)); haptic('select'); upd(); };
-    const note = pane.querySelector('[data-note]');
-    note.oninput = () => { d.note = note.value; };
-    note.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); note.blur(); } };
-    const dt = pane.querySelector('[data-date]');
-    dt.onchange = () => { if (dt.value) d.date = dt.value; upd(); };
-    dt.onclick = () => { try { if (dt.showPicker) dt.showPicker(); } catch (e) {} };
+    const bindInput = (sel, key) => { const el = pane.querySelector(sel); if (!el) return; el.oninput = () => { d[key] = el.value; }; el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } }; };
+    bindInput('[data-note]', 'note'); bindInput('[data-shop]', 'shop');
+    const bindDate = (sel, key, allowEmpty) => {
+      const el = pane.querySelector(sel); if (!el) return;
+      el.onchange = () => { if (el.value || allowEmpty) d[key] = el.value; upd(); };
+      el.onclick = () => { try { if (el.showPicker) el.showPicker(); } catch (e) {} };
+    };
+    bindDate('[data-date]', 'date', false); bindDate('[data-until]', 'until', true);
     pane.querySelector('[data-change]').onclick = () => { step = 1; picking = true; mode = modeOf(d.cat); L.draw(); };
     const del = pane.querySelector('[data-del]');
     if (del) del.onclick = () => {
@@ -1151,9 +1335,11 @@ function addFlow(o = {}) {
       if (!v && !isPack) { amtEl.classList.remove('shake'); void amtEl.offsetWidth; amtEl.classList.add('shake'); haptic('error'); return; }
       if (!S.cats[d.cat]) { step = 1; L.draw(); return; }
       const id = o.id || uid('t'), prev = S.tx[id];
-      S.tx[id] = {amount: v, cat: d.cat, date: d.date, note: d.note.trim(), by: prev ? (prev.by || '') : myName(), ts: prev && prev.ts ? prev.ts : Date.now()};
+      const rec = {amount: v, cat: d.cat, date: d.date, note: d.note.trim(), by: prev ? (prev.by || '') : myName(), ts: prev && prev.ts ? prev.ts : Date.now()};
+      if (isOrd) { rec.st = d.st || 'keep'; if (d.shop.trim()) rec.shop = d.shop.trim(); if (d.until) rec.until = d.until; }
+      S.tx[id] = rec;
       L.close(); commit('tx/' + id);
-      afterSave(id, !!prev);
+      afterSave(id, prev);
     };
     saveBtn.onclick = save;
     upd();
@@ -1167,32 +1353,36 @@ function recentCats(n) {
 }
 function liveHint(d, exId) {
   const c = S.cats[d.cat]; if (!c) return {text: ''};
-  const pk = pkOf(d.date), v = N(d.amount);
-  if (c.type === 'mom') { const m = calcWithout(pk, exId); return {text: `С маминой карты в ${MP[pMonth(pk)]} будет ${rub(m.momT + v)}`}; }
-  if (c.type === 'inc') { const m = calcWithout(pk, exId); return v ? {text: `Запас станет ${rub(m.proj + v)}`, cls: 'good'} : {text: `Сейчас запас ${rub(m.proj)}`}; }
+  const pk = pkOf(d.date), v = N(d.amount), who = ownerOf(c);
+  if (c.type === 'mom') { const m = calcWithout(pk, exId, 'me'); return {text: `С маминой карты в ${MP[pMonth(pk)]} будет ${rub(m.momT + v)}`}; }
+  if (c.type === 'inc') {
+    const m = calcWithout(pk, exId, who), what = who === 'p' ? 'Свободно у Пети' : 'Запас';
+    return v ? {text: `${what} станет ${rub(m.proj + v)}`, cls: 'good'} : {text: `${who === 'p' ? 'Сейчас свободно у Пети' : 'Сейчас запас'} ${rub(m.proj)}`};
+  }
   if (c.type === 'pack') return {text: `В пакете осталось ${Math.max(N(c.pack) - packUsed(d.cat), 0)} из ${N(c.pack)} — сумму можно не вводить`};
+  if (c.orders && (d.st === 'return' || d.st === 'back')) return {text: d.st === 'return' ? 'В траты не входит — деньги вернутся' : 'В траты не входит — деньги вернулись'};
   const lim = limitOf(pk, d.cat), sp = spentIn(pk, d.cat, exId);
-  if (c.type === 'extra') return {text: lim > 0 ? `Вне плана · будет ${rub(sp + v)} из ${rub(lim)}` : 'Вне плана — уменьшит запас', cls: 'warn'};
+  if (c.type === 'extra') return {text: lim > 0 ? `Из запаса · будет ${rub(sp + v)} из ${rub(lim)}` : who === 'p' ? 'Вне плана Пети' : 'Из запаса — уменьшит запас', cls: 'warn'};
   if (lim <= 0) return {text: 'Этой категории нет в плане месяца', cls: 'warn'};
   if (!v) return sp > lim ? {text: `Уже сверх плана на ${rub(sp - lim)}`, cls: 'bad'} : {text: `Осталось ${rub(lim - sp)} из ${rub(lim)}`};
   const after = lim - sp - v;
+  if (c.orders && d.st === 'ordered') return after >= 0 ? {text: `Если оставите — останется ${rub(after)}`, cls: 'good'} : {text: `Если оставите — сверх лимита на ${rub(-after)}`, cls: 'bad'};
   return after >= 0 ? {text: `После этой траты останется ${rub(after)}`, cls: 'good'} : {text: `Будет сверх плана на ${rub(-after)}`, cls: 'bad'};
 }
-function calcWithout(pk, exId) {
-  if (!exId || !S.tx[exId]) return calc(pk);
-  const keep = S.tx[exId]; delete S.tx[exId];
-  try { return calc(pk); } finally { S.tx[exId] = keep; }
-}
-function afterSave(id, edited) {
-  const t = S.tx[id], c = S.cats[t.cat], pk = pkOf(t.date), where = pk !== view ? ` в ${MP[pMonth(pk)]}` : '';
+function afterSave(id, prev) {
+  const t = S.tx[id], c = S.cats[t.cat], pk = pkOf(t.date), where = pk !== view ? ` в ${MP[pMonth(pk)]}` : '', edited = !!prev;
   if (!c) return;
   if (c.type === 'inc') { haptic('success'); toast(edited ? 'Сохранено' : `Поступление +${fmt(t.amount)} ₽${where}`); return; }
   if (c.type === 'mom') { haptic('success'); toast(edited ? 'Сохранено' : `Записано · мамина карта${where}`); return; }
   if (c.type === 'pack') { haptic('success'); toast(edited ? 'Сохранено' : `Тренировка отмечена · осталось ${Math.max(N(c.pack) - packUsed(t.cat), 0)} из ${N(c.pack)}`); return; }
+  if (c.orders && t.st !== (prev && prev.st)) {
+    if (t.st === 'return') { haptic('success'); toast('Возврат оформлен — ждём деньги'); return; }
+    if (t.st === 'back') { haptic('success'); toast('Деньги вернулись — в траты не входит'); return; }
+  }
   const lim = limitOf(pk, t.cat), sp = spentIn(pk, t.cat);
-  if (c.type === 'plan' && sp > lim) {
+  if (c.type === 'plan' && counts(t) && sp > lim) {
     haptic('warning');
-    toast(lim > 0 ? `${c.name}: сверх плана на ${rub(sp - lim)}` : `${c.name}: этой категории нет в плане месяца`, {bad: true});
+    toast(lim > 0 ? `${c.name}: ${c.orders && t.st === 'ordered' ? 'если оставите — ' : ''}сверх плана на ${rub(sp - lim)}` : `${c.name}: этой категории нет в плане месяца`, {bad: true});
   } else { haptic('success'); toast(edited ? 'Сохранено' : `Добавлено · ${rub(t.amount)}${where}`); }
 }
 
@@ -1204,30 +1394,42 @@ function catDetail(id) {
     const pk = view, [f, t] = pRange(pk), ty = x.type;
     const list = Object.entries(S.tx).filter(([, tx]) => tx.cat === id && tx.date >= f && tx.date <= t)
       .sort((a, b) => (a[1].date < b[1].date ? 1 : a[1].date > b[1].date ? -1 : N(b[1].ts) - N(a[1].ts)));
-    const sp = list.reduce((a, [, tx]) => a + N(tx.amount), 0);
-    const kind = {plan: `${GNAME[x.group] || ''} · в плане`, extra: 'под вопросом — не входит в план', pack: 'пакет тренировок', mom: 'мамина карта — не из вашего бюджета', inc: x.regular ? 'доход' : 'поступления по факту'}[ty];
+    const sp = list.reduce((a, [, tx]) => a + (counts(tx) ? N(tx.amount) : 0), 0);
+    const whose = ownerOf(x) === 'p' ? 'Петя · ' : '';
+    const kind = whose + ({plan: x.group ? `${GNAME[x.group] || ''} · в плане` : 'в плане', extra: 'из запаса — не входит в план', pack: 'пакет тренировок', mom: 'мамина карта — не из вашего бюджета', inc: x.regular ? 'доход' : 'поступления по факту'}[ty]);
     let body = '', btns = '', lt = `Траты в ${MP[pMonth(pk)]}`;
     if (ty === 'pack') {
       const total = N(x.pack), used = packUsed(id), lf = Math.max(total - used, 0);
       body = `<div class="cd"><span class="big2">${lf}</span><span class="of">из ${total} осталось</span></div>
-        <div class="pdots">${Array.from({length: total}, (_, i) => `<i class="${i < used ? 'on' : ''}" style="${i < used ? `background:${x.color}` : ''}"></i>`).join('')}</div>
+        <div class="pdots">${Array.from({length: total}, (_, i) => `<i style="${i < used ? `background:${x.color}` : ''}"></i>`).join('')}</div>
         <div class="meta"><span>с ${dLong(x.packFrom || pRange(pk)[0])}</span><span>в этом месяце ${list.length}</span></div>`;
-      btns = `<button class="btn" data-a="add">${icon('check')}Отметить тренировку</button>`;
+      btns = `<button class="btn" data-a="add">${icon('check')}Отметить</button>`;
       lt = `Тренировки в ${MP[pMonth(pk)]}`;
     } else if (ty === 'mom' || ty === 'inc') {
       body = `<div class="cd"><span class="big2${ty === 'inc' ? ' good' : ''}">${ty === 'inc' ? '+' + fmt(sp) + ' ₽' : rub(sp)}</span><span class="of">в ${MP[pMonth(pk)]}</span></div>`;
       btns = `<button class="btn" data-a="add">${icon('plus')}${ty === 'inc' ? 'Поступление' : 'Записать'}</button>`;
       if (ty === 'inc') lt = `Поступления в ${MP[pMonth(pk)]}`;
+    } else if (x.orders) {
+      const s = {keep: 0, ordered: 0, return: 0, back: 0};
+      for (const [, tx] of list) s[tx.st || 'keep'] = (s[tx.st || 'keep'] || 0) + N(tx.amount);
+      const lim = limitOf(pk, id), all = s.keep + s.ordered, scale = Math.max(lim, all, 1);
+      const meta = s.keep > lim ? `<b class="bad">сверх лимита ${rub(s.keep - lim)}</b>` : all > lim ? `если оставите всё — <b class="bad">сверх лимита ${rub(all - lim)}</b>` : `осталось <b>${rub(lim - all)}</b>`;
+      body = `<div class="cd"><span class="big2${all > lim ? ' bad' : ''}">${rub(all)}</span><span class="of">из ${rub(lim)}</span></div>
+        <div class="track"><span style="width:${s.keep / scale * 100}%;background:${s.keep > lim ? 'var(--bad)' : x.color}"></span><span style="width:${s.ordered / scale * 100}%;background:${all > lim ? 'var(--bad)' : x.color};opacity:.38"></span></div>
+        <div class="ostats"><div><span>Оставляю</span><b>${rub(s.keep)}</b></div><div><span>Ещё решаю</span><b>${rub(s.ordered)}</b></div><div><span>Жду возврат</span><b>${rub(s.return)}</b></div></div>
+        <div class="meta"><span>${meta}</span></div>`;
+      btns = `<button class="btn" data-a="add">${icon('plus')}Заказ</button>`;
+      lt = `Заказы в ${MP[pMonth(pk)]}`;
     } else {
       const lim = limitOf(pk, id), extra = ty === 'extra', over = !extra && sp > lim;
       const ratio = lim > 0 ? Math.min(sp / lim, 1) : (sp > 0 ? 1 : 0);
       const meta = [];
-      if (extra) meta.push(lim > 0 ? (sp < lim ? `если все — ещё ${rub(lim - sp)}` : 'всё состоялось') : 'не входит в план — уменьшает запас');
+      if (extra) meta.push(lim > 0 ? (sp < lim ? `ещё можно ${rub(lim - sp)}` : 'всё потрачено') : 'не входит в план — уменьшает запас');
       else if (over) meta.push(`<b class="bad">сверх плана на ${rub(sp - lim)}</b>`);
       else if (lim > 0) meta.push(sp >= lim ? 'лимит исчерпан' : `осталось <b>${rub(lim - sp)}</b>`);
       else meta.push('нет в плане этого месяца');
       body = `<div class="cd"><span class="big2${over ? ' bad' : ''}">${rub(sp)}</span>${lim > 0 ? `<span class="of">${extra ? 'до' : 'из'} ${rub(lim)}</span>` : ''}</div>
-        ${lim > 0 || sp > 0 ? `<div class="track"><span style="width:${ratio * 100}%;background:${over ? 'var(--bad)' : x.color}"></span></div>` : ''}
+        ${lim > 0 || (sp > 0 && !extra) ? `<div class="track"><span style="width:${ratio * 100}%;background:${over ? 'var(--bad)' : x.color}"></span></div>` : ''}
         <div class="meta"><span>${meta.join(' · ')}</span><span>${timesText(list.length, x.times)}</span></div>`;
       btns = `<button class="btn" data-a="add">${icon('plus')}Трата</button>`;
     }
@@ -1246,23 +1448,25 @@ function catDetail(id) {
 }
 
 /* ─── категория: настройка ─── */
-function catEdit(id) {
+function catEdit(id, opt = {}) {
   const isNew = !id || !S.cats[id];
-  const src = isNew ? {name: '', type: 'plan', group: 'limits', color: PALETTE[Object.keys(S.cats).length % PALETTE.length], icon: 'shapes', typical: 0, times: 0, hint: ''} : S.cats[id];
+  const src = isNew ? Object.assign({name: '', type: 'plan', group: opt.owner === 'p' ? '' : 'limits', color: PALETTE[Object.keys(S.cats).length % PALETTE.length], icon: 'shapes', typical: 0, times: 0, hint: ''}, opt.owner === 'p' ? {owner: 'p'} : {}) : S.cats[id];
   const f = Object.assign({}, src);
+  const forP = ownerOf(src) === 'p';
   const lim0 = !isNew && (f.type === 'plan' || f.type === 'extra') ? limitOf(view, id) : 0;
   const inc0 = !isNew && f.type === 'inc' && f.regular ? incomeOf(view, id) : 0;
-  const typeOpts = isNew ? [['plan', 'В плане'], ['extra', 'Под вопросом'], ['mom', 'Мамина карта']] : (f.type === 'plan' || f.type === 'extra') ? [['plan', 'В плане'], ['extra', 'Под вопросом']] : null;
-  const th = () => ({plan: 'Входит в план месяца — видно, укладываетесь ли вы в лимит.', extra: 'Не входит в план: траты сразу уменьшают запас. Сумма здесь — максимум, если всё понадобится.', mom: 'Траты с маминой карты: в бюджет не входят, просто записываются.'}[f.type] || '');
-  const show = (types) => types.split(' ').includes(f.type) ? '' : ' hidden';
-  const title = isNew ? 'Новая категория' : f.type === 'inc' ? 'Доход' : f.type === 'pack' ? 'Пакет тренировок' : 'Категория';
+  const typeOpts = isNew ? (forP ? [['plan', 'В плане'], ['extra', 'Без лимита']] : [['plan', 'В плане'], ['extra', 'Из запаса'], ['mom', 'Мамина карта']]) : (f.type === 'plan' || f.type === 'extra') ? [['plan', 'В плане'], ['extra', forP ? 'Без лимита' : 'Из запаса']] : null;
+  const th = () => ({plan: 'Входит в план месяца — видно, укладываетесь ли вы в лимит.', extra: forP ? 'Без лимита: траты уменьшают свободные деньги Пети.' : 'Не входит в план: траты берутся из свободного запаса. Можно задать максимум.', mom: 'Траты с маминой карты: в бюджет не входят, просто записываются.'}[f.type] || '');
+  const show = types => types.split(' ').includes(f.type) ? '' : ' hidden';
+  const title = isNew ? (forP ? 'Новая категория Пети' : 'Новая категория') : f.type === 'inc' ? 'Доход' : f.type === 'pack' ? 'Пакет тренировок' : 'Категория';
   sheet(`<div class="sh-head"><span data-prev>${ci(f, 'lg')}</span><h3>${title}</h3></div>
     <div class="f"><label>Название</label><input data-f="name" value="${esc(f.name)}" placeholder="Например, такси" maxlength="40"></div>
     ${typeOpts ? `<div class="f"><label>Тип</label><div class="seg" data-seg="type">${typeOpts.map(([k, t]) => `<button data-v="${k}" class="${f.type === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="fh" data-th>${th()}</div></div>` : ''}
-    <div class="f" data-show="plan extra pack"${show('plan extra pack')}><label>Раздел</label><div class="seg" data-seg="group">${GROUPS.map(([k, , s]) => `<button data-v="${k}" class="${f.group === k ? 'on' : ''}">${s}</button>`).join('')}</div></div>
-    <div class="f" data-show="plan extra"${show('plan extra')}><label data-ll>${f.type === 'extra' ? 'Максимум за месяц' : 'Лимит на месяц'}, ₽</label><input data-f="lim" inputmode="numeric" value="${lim0 || ''}" placeholder="0"></div>
+    ${forP ? '' : `<div class="f" data-show="plan extra pack"${show('plan extra pack')}><label>Группа</label><div class="chipsel" data-seg="group">${GROUPS.map(([k, n]) => `<button data-v="${k}" class="${f.group === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>`}
+    <div class="f" data-show="plan extra"${show('plan extra')}><label data-ll>${f.type === 'extra' ? 'Максимум за месяц (необязательно)' : 'Лимит на месяц'}, ₽</label><input data-f="lim" inputmode="numeric" value="${lim0 || ''}" placeholder="0"></div>
     <div class="f2" data-show="plan extra"${show('plan extra')}><div class="f"><label>Обычная сумма, ₽</label><input data-f="typical" inputmode="numeric" value="${N(f.typical) || ''}" placeholder="—"></div>
       <div class="f"><label>Раз в месяц</label><input data-f="times" inputmode="numeric" value="${N(f.times) || ''}" placeholder="—"></div></div>
+    ${forP ? '' : `<div class="switchrow" data-show="plan"${show('plan')}><span>Заказы с возвратом<small>Статусы «Заказала», «Оставляю», «Возврат» и срок возврата — как для одежды</small></span><button class="toggle${f.orders ? ' on' : ''}" data-orders aria-label="Заказы с возвратом"></button></div>`}
     <div class="f2" data-show="pack"${show('pack')}><div class="f"><label>Тренировок в пакете</label><input data-f="pack" inputmode="numeric" value="${N(f.pack) || ''}" placeholder="0"></div>
       <div class="f"><label>Пакет с даты</label><input data-f="packFrom" type="date" value="${esc(f.packFrom || today())}"></div></div>
     ${f.type === 'inc' && f.regular ? `<div class="f"><label>Сумма в месяц, ₽</label><input data-f="inc" class="bignum" inputmode="numeric" value="${inc0 || ''}" placeholder="0"></div>` : ''}
@@ -1282,20 +1486,23 @@ function catEdit(id) {
         f[sg.dataset.seg] = b.dataset.v;
         if (sg.dataset.seg === 'type') {
           const thEl = pane.querySelector('[data-th]'); if (thEl) thEl.textContent = th();
-          const ll = pane.querySelector('[data-ll]'); if (ll) ll.textContent = (f.type === 'extra' ? 'Максимум за месяц' : 'Лимит на месяц') + ', ₽';
+          const ll = pane.querySelector('[data-ll]'); if (ll) ll.textContent = (f.type === 'extra' ? 'Максимум за месяц (необязательно)' : 'Лимит на месяц') + ', ₽';
           pane.querySelectorAll('[data-show]').forEach(el => { el.hidden = !el.dataset.show.split(' ').includes(f.type); });
         }
       };
     }));
+    const ot = pane.querySelector('[data-orders]'); if (ot) ot.onclick = () => { f.orders = !f.orders; ot.classList.toggle('on', !!f.orders); };
     pane.querySelectorAll('[data-ic]').forEach(b => { b.onclick = () => { pane.querySelectorAll('[data-ic]').forEach(x => x.classList.toggle('on', x === b)); f.icon = b.dataset.ic; prev(); }; });
     pane.querySelectorAll('[data-col]').forEach(b => { b.onclick = () => { pane.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); f.color = b.dataset.col; prev(); }; });
     pane.querySelector('[data-save]').onclick = () => {
       const name = val('name').trim();
       if (!name) { toast('Впишите название'); return; }
-      const cid = isNew ? uid(f.type === 'mom' ? 'm' : 'c') : id;
+      const cid = isNew ? uid(f.type === 'mom' ? 'm' : forP ? 'p' : 'c') : id;
       const order = isNew ? Math.max(0, ...Object.values(S.cats).map(c => N(c.order))) + 1 : N(src.order);
-      const cat = {name, type: f.type, group: isBudget(f.type) ? (GNAME[f.group] ? f.group : 'limits') : '', color: f.color, icon: f.icon, order, hint: val('hint').trim(), typical: 0, times: 0};
+      const cat = {name, type: f.type, group: isBudget(f.type) && !forP ? (GNAME[f.group] ? f.group : 'limits') : '', color: f.color, icon: f.icon, order, hint: val('hint').trim(), typical: 0, times: 0};
+      if (forP) cat.owner = 'p';
       if (f.type === 'plan' || f.type === 'extra') { cat.typical = num('typical'); cat.times = num('times'); }
+      if (f.type === 'plan' && f.orders && !forP) cat.orders = true;
       if (f.type === 'pack') { cat.pack = num('pack'); cat.packFrom = val('packFrom') || today(); }
       if (f.type === 'inc') cat.regular = !!src.regular;
       if (src.archived) cat.archived = true;
@@ -1464,6 +1671,7 @@ app.addEventListener('click', e => {
   else if (a === 'filt') { filt = el.dataset.f; haptic('select'); render(); }
   else if (a === 'editcat') catEdit(id);
   else if (a === 'newcat') catEdit();
+  else if (a === 'newcatp') catEdit(null, {owner: 'p'});
   else if (a === 'addmom') addFlow({mode: 'mom'});
   else if (a === 'toplan') { tab = 'plan'; LS.set('nb2.tab', tab); window.scrollTo(0, 0); render(); }
   else if (a === 'stepres') { const v = el.dataset.v; S.stepres[view] = S.stepres[view] === v ? null : v; if (!S.stepres[view]) delete S.stepres[view]; haptic('select'); commit('stepres/' + view); }
@@ -1478,7 +1686,7 @@ $$('#tabs button').forEach(b => {
   };
 });
 $('#fab').innerHTML = icon('plus');
-$('#fab').onclick = () => { if (S) addFlow({}); };
+$('#fab').onclick = () => { if (S) addFlow({mode: tab === 'petya' ? 'p' : 'me'}); };
 
 /* ─── запуск ─── */
 if (inTg) {
