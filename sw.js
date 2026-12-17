@@ -1,6 +1,6 @@
 // Позволяет приложению на экране «Домой» открываться без интернета.
 // Страница всегда сначала берётся из сети (чтобы обновления приходили сразу), копия — на случай офлайна.
-const CACHE = 'my-budget-v2';
+const CACHE = 'my-budget-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=2', './apple-touch-icon.png?v=2', './icon-512.png?v=2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
